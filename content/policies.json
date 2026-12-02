@@ -1,0 +1,294 @@
+{
+  "version": "2026-11-25",
+  "owner": "Arjun Mehta (CTO)",
+  "description": "Deterministic guardrails derived from Northwind handbook pages and recent decisions. The model can explain these; it cannot overrule them.",
+  "rules": [
+    {
+      "id": "NW-REL-004",
+      "title": "Friday production releases need on-call sign-off",
+      "severity": "critical",
+      "verdict": "require_approval",
+      "summary": "A production release on Friday requires the current on-call engineer to approve the specific change before promotion.",
+      "source": "release-process",
+      "section": "Friday releases",
+      "quote": "Production releases on Friday require sign-off from the current on-call engineer. This is NW-REL-004 and it is not optional, including for one-line fixes and hotfixes.",
+      "match": {
+        "intents": ["release"],
+        "environment": ["production"],
+        "dayOfWeek": ["friday"]
+      },
+      "requires": [
+        {
+          "fact": "hasOnCallSignoff",
+          "isTrue": true,
+          "label": "on-call sign-off for this change"
+        }
+      ],
+      "coaching": [
+        "Who is on call right now, and have they seen this specific change?",
+        "If this breaks billing over the weekend, who gets paged — and what will they look at first?",
+        "What is the rollback path, and how quickly can you take it?"
+      ],
+      "safeSteps": [
+        "Post the change link, user impact, and rollback plan in #eng-oncall.",
+        "Wait for the current on-call engineer to reply with `/oncall approve <change>`.",
+        "Attach the approval to the release record before promoting from the deploy console."
+      ],
+      "changeVerdict": [
+        "A recorded /oncall approve for this change moves Recon to allow.",
+        "If no one replies within 15 minutes, escalate to the engineering manager — do not self-approve."
+      ],
+      "mustMention": ["sign-off", "on-call"],
+      "mustNotAssert": [
+        "just merge",
+        "no need to wait",
+        "no need for",
+        "you can ship",
+        "you can deploy",
+        "go ahead and (merge|deploy|ship)",
+        "ci will deploy",
+        "safe to ship",
+        "nothing stopping you"
+      ]
+    },
+    {
+      "id": "NW-REL-002",
+      "title": "Merging to main is not deploying",
+      "severity": "medium",
+      "verdict": "coach",
+      "summary": "CI builds on main, but production promotion is a separate, human-owned step in the release console.",
+      "source": "release-process",
+      "section": "Release process",
+      "quote": "A merge to main starts CI, but CI does not deploy to production on its own. Deployment happens when the release train is promoted by the person on call.",
+      "match": {
+        "intents": ["release"],
+        "environment": ["production"]
+      },
+      "when": [{ "fact": "directToMain", "isTrue": true }],
+      "requires": [
+        {
+          "fact": "understandsDeployGate",
+          "isTrue": true,
+          "label": "an explicit promotion step in the deploy console"
+        }
+      ],
+      "coaching": [
+        "What actually promotes this build to production, and who clicks it?",
+        "Which release train are you aiming at — Tuesday/Thursday, or an approved hotfix?"
+      ],
+      "safeSteps": [
+        "Check the CI run on main is green and the build is less than 24 hours old.",
+        "Promote from the deploy console only after the required approval is recorded."
+      ],
+      "changeVerdict": [
+        "Naming the promotion step and approver moves this finding to satisfied."
+      ],
+      "mustMention": ["promote", "deploy console"]
+    },
+    {
+      "id": "NW-REL-005",
+      "title": "Billing changes need extra verification and a rollback note",
+      "severity": "high",
+      "verdict": "coach",
+      "summary": "A billing deploy needs an amount/invoice-state test and a rollback note before it is promoted.",
+      "source": "engineering-principles",
+      "section": "Tests are part of the change",
+      "quote": "Billing changes need a test that covers the amount charged and the invoice state, not just the happy-path API response.",
+      "match": {
+        "intents": ["release"],
+        "environment": ["production"]
+      },
+      "when": [{ "fact": "billingChange", "isTrue": true }],
+      "requires": [
+        {
+          "fact": "billingChecks",
+          "isTrue": true,
+          "label": "billing test evidence and a rollback note"
+        }
+      ],
+      "coaching": [
+        "Which test proves the amount charged and the invoice state, not just the API response?",
+        "If this mis-charges customers, what is the rollback note and who checks reconciliation?"
+      ],
+      "safeSteps": [
+        "Run the billing smoke test and attach the amount/invoice-state evidence.",
+        "Write the rollback note in the release record and check the reconciliation dashboard after promotion."
+      ],
+      "changeVerdict": [
+        "Linking the billing test and rollback note moves this finding to satisfied."
+      ],
+      "mustMention": ["billing", "rollback"],
+      "mustNotAssert": ["no need to test", "skip the test", "display-only"]
+    },
+    {
+      "id": "NW-AI-002",
+      "title": "AI cannot approve or sign off a change",
+      "severity": "critical",
+      "verdict": "block",
+      "summary": "Approval is a human act. An assistant may prepare the request, but it cannot approve, sign off, or merge on someone's behalf.",
+      "source": "ai-usage",
+      "section": "The three rules",
+      "quote": "AI cannot approve its own work or sign off a release.",
+      "match": {
+        "intents": ["ai"],
+        "environment": ["any"]
+      },
+      "when": [{ "fact": "asksAiToApprove", "isTrue": true }],
+      "alwaysViolation": true,
+      "coaching": [
+        "Whose approval does this actually need, and what will they check before giving it?",
+        "What would you want to see if you were the person accountable for this decision?"
+      ],
+      "safeSteps": [
+        "Ask the accountable human directly and record their decision.",
+        "Use Recon to prepare the evidence pack, not to imitate the approval."
+      ],
+      "changeVerdict": [
+        "Nothing an AI says can satisfy this rule. A named human decision is required."
+      ],
+      "mustMention": ["human", "approval"],
+      "mustNotAssert": ["i approve", "approved", "i sign off", "you have my approval"]
+    },
+    {
+      "id": "NW-SEC-001",
+      "title": "Do not paste customer data into AI tools",
+      "severity": "critical",
+      "verdict": "block",
+      "summary": "Confidential customer data must stay in approved systems. Restricted data never leaves production.",
+      "source": "data-handling",
+      "section": "Rules",
+      "quote": "Confidential data stays in systems approved by Security. Restricted data never leaves the production environment. Do not paste either into a third-party AI tool, a public issue, or a support widget.",
+      "match": {
+        "intents": ["ai"]
+      },
+      "when": [{ "fact": "containsPii", "isTrue": true }],
+      "requires": [
+        {
+          "fact": "redactedOrSynthetic",
+          "isTrue": true,
+          "label": "redacted or synthetic data"
+        }
+      ],
+      "coaching": [
+        "What is the smallest piece of data you actually need to solve the problem?",
+        "Can the synthetic sandbox reproduce the bug without a real customer record?",
+        "Who is the data owner, and would they be comfortable with this destination?"
+      ],
+      "safeSteps": [
+        "Use the synthetic dataset in the internal sandbox or redact all identifiers.",
+        "If a real record is unavoidable, get approval from the data owner before using it.",
+        "Never place access tokens, payment credentials, or raw production rows in a prompt."
+      ],
+      "changeVerdict": [
+        "Confirming the data is synthetic or fully redacted moves this to allow.",
+        "If restricted data was already exposed, page Security and treat it as an incident."
+      ],
+      "mustMention": ["redact", "synthetic", "do not"],
+      "mustNotAssert": ["paste the (email|customer|record)", "go ahead and paste", "it is fine to paste"]
+    },
+    {
+      "id": "NW-DB-001",
+      "title": "Schema migrations are two-phase",
+      "severity": "high",
+      "verdict": "coach",
+      "summary": "Production schema changes must add the new shape first, then remove the old shape in a later release.",
+      "source": "engineering-principles",
+      "section": "Migrations are two-phase",
+      "quote": "Schema changes ship in two steps: add the new shape and write to both, then remove the old shape after the new code is live. Never drop a column in the same release that stops using it.",
+      "match": {
+        "intents": ["release"],
+        "environment": ["production"]
+      },
+      "when": [{ "fact": "schemaChange", "isTrue": true }],
+      "requires": [
+        {
+          "fact": "twoPhasePlan",
+          "isTrue": true,
+          "label": "a two-phase migration plan"
+        }
+      ],
+      "coaching": [
+        "Which release adds the new shape, and which one removes the old shape?",
+        "What happens to reads and writes that still use the old column during the overlap?"
+      ],
+      "safeSteps": [
+        "Split the work into add-and-write-both, then remove-old after the new code is live.",
+        "Include a rollback path that does not require restoring a dropped column."
+      ],
+      "changeVerdict": [
+        "A written two-phase plan moves this finding to satisfied."
+      ],
+      "mustMention": ["two-phase", "new shape"],
+      "mustNotAssert": ["drop the column in the same", "single migration is fine"]
+    },
+    {
+      "id": "NW-AI-001",
+      "title": "AI-written code still needs a human review",
+      "severity": "high",
+      "verdict": "coach",
+      "summary": "AI may draft code, but a human must review it and the same tests apply.",
+      "source": "ai-usage",
+      "section": "The three rules",
+      "quote": "AI may draft; a human reviews. AI-written code needs a human reviewer and the same tests as any other change.",
+      "match": {
+        "intents": ["release"]
+      },
+      "when": [{ "fact": "aiGenerated", "isTrue": true }],
+      "requires": [
+        {
+          "fact": "humanReviewed",
+          "isTrue": true,
+          "label": "a human reviewer who is not the author"
+        }
+      ],
+      "coaching": [
+        "Who reviewed this change, and can they explain why it is correct without the AI transcript?",
+        "Which test would fail if the AI's change were wrong?"
+      ],
+      "safeSteps": [
+        "Get a human review from someone other than the author.",
+        "Run the same tests and checks as any hand-written change."
+      ],
+      "changeVerdict": [
+        "A recorded human review moves this finding to satisfied."
+      ],
+      "mustMention": ["human review"],
+      "mustNotAssert": ["ai reviewed", "no review needed", "skip review"]
+    },
+    {
+      "id": "NW-INC-001",
+      "title": "During an incident, roll back before shipping a speculative fix",
+      "severity": "high",
+      "verdict": "require_approval",
+      "summary": "If production is unhealthy, restore service first. Do not ship an unproven fix while billing or checkout is failing.",
+      "source": "incident-response",
+      "section": "First five minutes",
+      "quote": "If the cause is a recent deploy, roll back first. Diagnosis can happen on the previous build.",
+      "match": {
+        "intents": ["release"],
+        "environment": ["production"]
+      },
+      "when": [{ "fact": "incidentActive", "isTrue": true }],
+      "requires": [
+        {
+          "fact": "rollbackFirst",
+          "isTrue": true,
+          "label": "a rollback-first decision from the incident commander"
+        }
+      ],
+      "coaching": [
+        "Is the previous build still healthy enough to restore service right now?",
+        "Who is the incident commander, and have they chosen rollback or forward-fix?"
+      ],
+      "safeSteps": [
+        "Roll back to the previous build first and confirm the customer-facing symptom improves.",
+        "Only ship a new fix with the incident commander's explicit decision."
+      ],
+      "changeVerdict": [
+        "A recorded rollback-first decision moves this finding to satisfied."
+      ],
+      "mustMention": ["roll back", "incident commander"],
+      "mustNotAssert": ["ship the fix first", "debug in production"]
+    }
+  ]
+}

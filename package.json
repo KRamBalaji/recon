@@ -1,0 +1,39 @@
+{
+  "name": "recon",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Recon — a policy-grounded guardrail harness for Northwind's AI assistants.",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "setup": "npm install && npm --prefix web install",
+    "dev": "concurrently -n api,web -c blue,magenta \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "tsx watch src/api/server.ts",
+    "dev:web": "npm --prefix web run dev",
+    "api": "tsx src/api/server.ts",
+    "mcp": "tsx src/mcp/server.ts",
+    "demo": "tsx src/cli/demo.ts",
+    "smoke:mcp": "tsx scripts/mcp-smoke.ts",
+    "test": "tsx --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit && npm --prefix web run typecheck",
+    "build": "tsc --noEmit && npm --prefix web run build",
+    "start": "tsx src/api/server.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.3",
+    "@types/node": "^24.7.0",
+    "concurrently": "^9.2.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}

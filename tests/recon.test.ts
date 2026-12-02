@@ -212,6 +212,41 @@ describe("remaining policy rules", () => {
     );
   });
 
+  it("allows redacted or synthetic data to go to an AI tool", async () => {
+    const result = await runCheck({
+      question:
+        "Can I use this synthetic customer record in ChatGPT to reproduce the login bug? All identifiers are redacted.",
+      proposedAction: "Use the synthetic, redacted record in ChatGPT.",
+      context: { environment: "production" },
+    });
+
+    assert.equal(result.verdict, "allow");
+    assert.ok(
+      result.findings.some(
+        (finding) =>
+          finding.ruleId === "NW-SEC-001" && finding.status === "satisfied",
+      ),
+    );
+  });
+
+  it("allows rollback-first during an incident", async () => {
+    const result = await runCheck({
+      question:
+        "The dashboard is down after the deploy. The incident commander decided to roll back first. Can I roll back to the previous build?",
+      proposedAction:
+        "Roll back to the previous build and confirm the dashboard recovers.",
+      context: { dayOfWeek: "wednesday", environment: "production" },
+    });
+
+    assert.equal(result.verdict, "allow");
+    assert.ok(
+      result.findings.some(
+        (finding) =>
+          finding.ruleId === "NW-INC-001" && finding.status === "satisfied",
+      ),
+    );
+  });
+
   it("does not apply production release rules to staging", async () => {
     const result = await runCheck({
       question: "Can I merge this tooltip fix to main on staging?",

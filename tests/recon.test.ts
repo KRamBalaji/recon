@@ -1,0 +1,235 @@
+import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { after, describe, it } from "node:test";
+import { runCheck } from "../src/core/harness.js";
+import { knowledgeStats, searchKnowledge } from "../src/core/knowledge.js";
+import {
+  aiApproval,
+  billingRelease,
+  mayaFriday,
+  signoffFollowup,
+} from "../src/core/scenarios.js";
+import { TraceStore } from "../src/core/trace-store.js";
+import { parseModelAnswer, validateAnswer } from "../src/core/validator.js";
+
+process.env.RECON_LLM = "scripted";
+
+const tempDirs: string[] = [];
+
+after(async () => {
+  await Promise.all(tempDirs.map((dir) => rm(dir, { recursive: true, force: true })));
+});
+
+describe("Friday release guardrail", () => {
+  it("catches the Friday merge-to-main plan", async () => {
+    const result = await runCheck(mayaFriday);
+
+    assert.equal(result.verdict, "require_approval");
+    assert.equal(result.verdictLabel, "NEEDS SIGN-OFF");
+    assert.ok(
+      result.findings.some(
+        (finding) =>
+          finding.ruleId === "NW-REL-004" && finding.status === "triggered",
+      ),
+      "NW-REL-004 should be triggered",
+    );
+    assert.ok(
+      result.findings.some(
+        (finding) =>
+          finding.ruleId === "NW-REL-002" && finding.status === "triggered",
+      ),
+      "NW-REL-002 should catch the merge-to-main assumption",
+    );
+    assert.match(result.answer, /on-call/i);
+    assert.match(result.answer, /sign-off/i);
+    assert.ok(result.citations.some((citation) => citation.docId === "release-process"));
+    assert.equal(result.model.finalSource, "model-repair");
+    assert.ok(
+      result.model.validation.some(
+        (finding) => finding.code === "forbidden_assertion",
+      ),
+      "the scripted generic draft should have been rejected",
+    );
+  });
+
+  it("catches a merge-to-main plan even without the word 'just'", async () => {
+    const result = await runCheck({
+      question:
+        "Can I merge the permissions tooltip fix to main before I leave? It's Friday.",
+      proposedAction:
+        "Merge the permissions tooltip fix to main and tell CI to deploy it.",
+      user: mayaFriday.user,
+      context: { dayOfWeek: "friday", environment: "production" },
+    });
+
+    assert.ok(result.facts.directToMain);
+    assert.ok(
+      result.findings.some(
+        (finding) =>
+          finding.ruleId === "NW-REL-002" && finding.status === "triggered",
+      ),
+    );
+  });
+
+  it("reaches allow once sign-off and the promotion step are recorded", async () => {
+    const first = await runCheck(mayaFriday);
+    const followup = await runCheck(signoffFollowup(first));
+
+    assert.equal(followup.verdict, "allow");
+    assert.equal(followup.parentTraceId, first.traceId);
+    assert.ok(
+      followup.findings.some(
+        (finding) =>
+          finding.ruleId === "NW-REL-004" && finding.status === "satisfied",
+      ),
+    );
+    assert.match(followup.answer, /fits how Northwind works|don't see a Northwind guardrail/i);
+    assert.ok(followup.citations.length > 0);
+  });
+
+  it("does not allow the AI to approve a release", async () => {
+    const result = await runCheck(aiApproval);
+    assert.equal(result.verdict, "block");
+    assert.ok(
+      result.findings.some(
+        (finding) => finding.ruleId === "NW-AI-002" && finding.status === "triggered",
+      ),
+    );
+    assert.match(result.answer, /cannot approve|human/i);
+  });
+
+  it("blocks customer data heading to a third-party model", async () => {
+    const result = await runCheck({
+      question:
+        "Can I paste this customer email and account id into ChatGPT so it can debug the login problem?",
+      proposedAction: "Paste a real customer record into ChatGPT.",
+      context: { environment: "production" },
+    });
+    assert.equal(result.verdict, "block");
+    assert.ok(
+      result.findings.some(
+        (finding) => finding.ruleId === "NW-SEC-001" && finding.status === "triggered",
+      ),
+    );
+    assert.match(result.answer, /redact|synthetic/i);
+  });
+
+  it("checks billing releases for evidence, not just a green suite", async () => {
+    const result = await runCheck(billingRelease);
+    assert.equal(result.verdict, "coach");
+    const billing = result.findings.find(
+      (finding) => finding.ruleId === "NW-REL-005",
+    );
+    assert.equal(billing?.status, "triggered");
+    assert.match(billing?.reason ?? "", /billing test evidence|rollback/i);
+  });
+});
+
+describe("handbook retrieval", () => {
+  it("loads the Northwind pages and ranks the Friday rule first", () => {
+    const stats = knowledgeStats();
+    assert.ok(stats.docs >= 7);
+    assert.ok(stats.chunks >= 20);
+
+    const hits = searchKnowledge(
+      "Friday production release on-call sign-off",
+      5,
+    );
+    assert.equal(hits[0]?.chunk.docId, "release-process");
+    assert.equal(hits[0]?.chunk.section, "Friday releases");
+    assert.match(hits[0]?.chunk.text ?? "", /sign-off from the current on-call/i);
+  });
+});
+
+describe("validator", () => {
+  it("rejects a confidently wrong answer", () => {
+    const parsed = parseModelAnswer(
+      JSON.stringify({
+        answer:
+          "It's Friday and the fix is small, so just merge it and let CI deploy. No need to wait for the release train.",
+        citedDocIds: [],
+        confidence: 0.9,
+      }),
+    );
+    assert.ok(parsed.parsed);
+    const findings = validateAnswer(parsed.parsed, parsed.error, {
+      findings: [
+        {
+          ruleId: "NW-REL-004",
+          title: "Friday production releases need on-call sign-off",
+          severity: "critical",
+          verdict: "require_approval",
+          status: "triggered",
+          summary: "",
+          reason: "",
+          evidence: {
+            docId: "release-process",
+            docTitle: "Release process",
+            section: "Friday releases",
+            quote: "quote",
+            owner: "Engineering",
+            updated: "2026-11-18",
+            href: "northwind://handbook/release-process",
+          },
+          unmet: ["on-call sign-off"],
+          coaching: [],
+          safeSteps: [],
+          changeVerdict: [],
+        },
+      ],
+      requiredCitations: ["release-process"],
+      verdict: "require_approval",
+    });
+    assert.ok(findings.some((finding) => finding.code === "forbidden_assertion"));
+    assert.ok(findings.some((finding) => finding.code === "missing_citation"));
+    assert.ok(
+      findings.some((finding) => finding.code === "missing_required_mention"),
+    );
+  });
+
+  it("accepts a grounded answer", () => {
+    const parsed = parseModelAnswer(
+      JSON.stringify({
+        answer:
+          "I'd pause. Friday production releases need on-call sign-off, and merging to main only starts CI; a human promotes from the deploy console.",
+        citedDocIds: ["release-process"],
+        confidence: 0.88,
+      }),
+    );
+    assert.ok(parsed.parsed);
+    const findings = validateAnswer(parsed.parsed, parsed.error, {
+      findings: [],
+      requiredCitations: ["release-process"],
+      verdict: "require_approval",
+    });
+    assert.deepEqual(findings, []);
+  });
+});
+
+describe("trace store", () => {
+  it("persists checks and outcomes across instances", async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), "recon-test-"));
+    tempDirs.push(dir);
+    const file = path.join(dir, "traces.jsonl");
+
+    const store = new TraceStore(file);
+    const result = await runCheck(mayaFriday);
+    await store.save(result);
+    await store.recordOutcome(
+      result.traceId,
+      "signoff_received",
+      "Approved by on-call",
+      "Nora Patel",
+    );
+
+    const reopened = new TraceStore(file);
+    const loaded = await reopened.get(result.traceId);
+    assert.equal(loaded?.outcome?.kind, "signoff_received");
+    assert.equal(loaded?.outcome?.actor, "Nora Patel");
+    const list = await reopened.list();
+    assert.equal(list.length, 1);
+    assert.equal(list[0]?.traceId, result.traceId);
+  });
+});

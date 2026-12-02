@@ -50,7 +50,7 @@ export function describeLlm(): {
   if (mode === "groq" || (mode === "auto" && safeEnv("GROQ_API_KEY"))) {
     return {
       provider: "groq",
-      model: safeEnv("RECON_GROQ_MODEL") ?? "llama-3.3-70b-versatile",
+      model: safeEnv("RECON_GROQ_MODEL") ?? "openai/gpt-oss-20b",
       simulated: false,
     };
   }

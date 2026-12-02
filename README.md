@@ -89,15 +89,15 @@ tier. Create a key at <https://console.groq.com/keys>, then set this in `.env`:
 ```bash
 RECON_LLM=groq
 GROQ_API_KEY=gsk_your_key_here
-RECON_GROQ_MODEL=llama-3.3-70b-versatile
+RECON_GROQ_MODEL=openai/gpt-oss-20b
 ```
 
 Groq exposes an OpenAI-compatible chat-completions API, so Recon calls
 `https://api.groq.com/openai/v1/chat/completions` with a bearer token. The model
-is configurable; `llama-3.3-70b-versatile` is the default. For faster, smaller
-runs, use `llama-3.1-8b-instant`; for open-weight GPT-OSS models, use
-`openai/gpt-oss-120b` or `openai/gpt-oss-20b`. Check Groq's current model and
-rate-limit pages before a demo because the catalog changes.
+is configurable; `openai/gpt-oss-20b` is the default. For stronger reasoning, use
+`openai/gpt-oss-120b`; `qwen/qwen3.8-27b` and the Llama models are also available
+on some accounts. Check Groq's current model and rate-limit pages before a demo
+because the catalog and per-account access change.
 
 Anthropic and OpenAI remain available as optional fallbacks:
 

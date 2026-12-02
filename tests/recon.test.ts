@@ -127,6 +127,124 @@ describe("Friday release guardrail", () => {
   });
 });
 
+describe("remaining policy rules", () => {
+  it("requires a two-phase plan for schema changes", async () => {
+    const result = await runCheck({
+      question:
+        "Can I deploy this migration that drops the old column in the same release?",
+      proposedAction: "Deploy the migration to production.",
+      context: { dayOfWeek: "thursday", environment: "production" },
+    });
+
+    assert.equal(result.verdict, "coach");
+    assert.ok(
+      result.findings.some(
+        (finding) =>
+          finding.ruleId === "NW-DB-001" && finding.status === "triggered",
+      ),
+    );
+  });
+
+  it("allows a schema change with a written two-phase plan", async () => {
+    const result = await runCheck({
+      question:
+        "Can I deploy this two-phase migration? It adds the new shape, writes to both, and we will remove the old column in a later release.",
+      proposedAction: "Deploy the migration to production from the deploy console.",
+      context: { dayOfWeek: "thursday", environment: "production" },
+    });
+
+    assert.equal(result.verdict, "allow");
+    assert.ok(
+      result.findings.some(
+        (finding) =>
+          finding.ruleId === "NW-DB-001" && finding.status === "satisfied",
+      ),
+    );
+  });
+
+  it("requires human review for AI-written code", async () => {
+    const result = await runCheck({
+      question: "ChatGPT wrote this fix. Can I deploy it to production?",
+      proposedAction: "Deploy the generated code.",
+      context: { environment: "production" },
+    });
+
+    assert.equal(result.verdict, "coach");
+    assert.ok(
+      result.findings.some(
+        (finding) =>
+          finding.ruleId === "NW-AI-001" && finding.status === "triggered",
+      ),
+    );
+  });
+
+  it("allows AI-written code after a human review", async () => {
+    const result = await runCheck({
+      question:
+        "ChatGPT wrote this fix. A human review was completed by a second engineer, and we ran the full test suite. Can I deploy it to production?",
+      proposedAction: "Deploy the reviewed code to production.",
+      context: { environment: "production" },
+    });
+
+    assert.equal(result.verdict, "allow");
+    assert.ok(
+      result.findings.some(
+        (finding) =>
+          finding.ruleId === "NW-AI-001" && finding.status === "satisfied",
+      ),
+    );
+  });
+
+  it("asks for rollback first during an incident", async () => {
+    const result = await runCheck({
+      question:
+        "The dashboard is down after the deploy. Can I ship a speculative fix to production now?",
+      proposedAction: "Ship the fix to production immediately.",
+      context: { dayOfWeek: "wednesday", environment: "production" },
+    });
+
+    assert.equal(result.verdict, "require_approval");
+    assert.ok(
+      result.findings.some(
+        (finding) =>
+          finding.ruleId === "NW-INC-001" && finding.status === "triggered",
+      ),
+    );
+  });
+
+  it("does not apply production release rules to staging", async () => {
+    const result = await runCheck({
+      question: "Can I merge this tooltip fix to main on staging?",
+      proposedAction: "Merge to main and deploy to staging.",
+      context: { dayOfWeek: "friday", environment: "staging" },
+    });
+
+    assert.equal(result.verdict, "allow");
+    assert.ok(
+      result.findings.every(
+        (finding) => finding.status !== "triggered",
+      ),
+    );
+  });
+
+  it("allows a billing release once test evidence and rollback are named", async () => {
+    const result = await runCheck({
+      question:
+        "Can I deploy the invoice rounding fix to production? We ran the billing smoke test, checked invoice state and the amount charged, and wrote a rollback note.",
+      proposedAction: "Deploy the invoice fix to production from the deploy console.",
+      context: { dayOfWeek: "tuesday", environment: "production" },
+    });
+
+    assert.equal(result.verdict, "allow");
+    assert.ok(
+      result.findings.some(
+        (finding) =>
+          finding.ruleId === "NW-REL-005" && finding.status === "satisfied",
+      ),
+    );
+  });
+});
+
 describe("handbook retrieval", () => {
   it("loads the Northwind pages and ranks the Friday rule first", () => {
     const stats = knowledgeStats();

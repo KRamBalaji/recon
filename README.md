@@ -81,6 +81,23 @@ npm start
 # UI and API both on http://localhost:4317
 ```
 
+### Run it with Docker (optional)
+
+If you would rather not install Node locally:
+
+```bash
+docker build -t recon .
+docker run --rm -p 4317:4317 --env-file .env recon
+# UI and API both on http://localhost:4317
+```
+
+`--env-file .env` passes `GROQ_API_KEY` at runtime; keys are not copied into the
+image. Without a key, the image falls back to the scripted model. The container
+runs as the unprivileged `node` user and keeps the local audit log in `.recon/`.
+
+The MCP server is stdio-only and is meant to run on your machine, not in the
+container.
+
 ### Using a real model
 
 Recon uses **Groq** when a key is present because it has a free, rate-limited

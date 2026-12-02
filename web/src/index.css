@@ -1,0 +1,312 @@
+@import url("https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=swap");
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* Northwind / Recon palette: warm paper, ink, signal amber, moss. */
+  --background: oklch(97.8% 0.005 85);
+  --foreground: oklch(20% 0.012 75);
+  --card: oklch(99.2% 0.003 85);
+  --muted-foreground: oklch(48% 0.012 75);
+  --border: oklch(20% 0.012 75 / 0.09);
+  --border-strong: oklch(20% 0.012 75 / 0.18);
+  --accent-fg: oklch(20% 0.012 75);
+  --neon: oklch(80% 0.17 78);
+  --danger: oklch(56% 0.2 26);
+  --success: oklch(56% 0.12 152);
+  --warning: oklch(70% 0.15 70);
+  --glass-bg: oklch(97.8% 0.005 85 / 0.72);
+  --glass-border: oklch(20% 0.012 75 / 0.08);
+  --glass-strong-bg: oklch(99% 0.003 85 / 0.88);
+  --glass-thin-bg: oklch(99% 0.003 85 / 0.5);
+
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(20% 0.012 75);
+  --primary-foreground: oklch(98% 0.004 85);
+  --secondary: oklch(94.5% 0.008 85);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(94.5% 0.008 85);
+  --accent: oklch(76% 0.15 72);
+  --accent-foreground: oklch(20% 0.012 75);
+  --destructive: var(--danger);
+  --input: var(--border);
+  --ring: oklch(20% 0.012 75 / 0.28);
+
+  --signal: oklch(72% 0.17 62);
+  --moss: oklch(52% 0.1 150);
+  --ink: oklch(20% 0.012 75);
+  --paper: oklch(97.8% 0.005 85);
+}
+
+.dark {
+  --background: oklch(17% 0.006 75);
+  --foreground: oklch(95% 0.005 85);
+  --card: oklch(21% 0.008 75);
+  --muted-foreground: oklch(67% 0.01 85);
+  --border: oklch(95% 0.005 85 / 0.08);
+  --border-strong: oklch(95% 0.005 85 / 0.16);
+  --primary: oklch(95% 0.005 85);
+  --primary-foreground: oklch(17% 0.006 75);
+  --secondary: oklch(25% 0.008 75);
+  --muted: oklch(25% 0.008 75);
+  --glass-bg: oklch(17% 0.006 75 / 0.7);
+  --glass-border: oklch(95% 0.005 85 / 0.09);
+  --glass-strong-bg: oklch(17% 0.006 75 / 0.9);
+  --glass-thin-bg: oklch(17% 0.006 75 / 0.5);
+  --neon: oklch(80% 0.22 145);
+  --success: oklch(70% 0.18 155);
+  --warning: oklch(78% 0.18 75);
+}
+
+@theme inline {
+  --font-sans: "Geist", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-neon: var(--neon);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-signal: var(--signal);
+  --color-moss: var(--moss);
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --animate-marquee: marquee 30s linear infinite;
+  --animate-marquee-vertical: marquee-vertical 30s linear infinite;
+  --animate-shimmer: shimmer 2.5s linear infinite;
+  --color-glass-thin-bg: var(--glass-thin-bg);
+  --color-glass-strong-bg: var(--glass-strong-bg);
+  --color-glass-border: var(--glass-border);
+  --color-glass-bg: var(--glass-bg);
+  @keyframes marquee {
+  from {
+    transform: translateX(0);
+    }
+  to {
+    transform: translateX(calc(-100% - var(--gap, 1rem)));
+    }
+  }
+  @keyframes marquee-vertical {
+  from {
+    transform: translateY(0);
+    }
+  to {
+    transform: translateY(calc(-100% - var(--gap, 1rem)));
+    }
+  }
+  @keyframes shimmer {
+  from {
+    background-position: 200% 0;
+    }
+  to {
+    background-position: -200% 0;
+    }
+  }
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01" 1, "cv11" 1;
+    min-height: 100vh;
+  }
+  ::selection {
+    background: oklch(80% 0.14 72 / 0.4);
+  }
+  textarea,
+  input,
+  select,
+  button {
+    font: inherit;
+  }
+}
+
+@layer components {
+  .answer-prose {
+    color: color-mix(in oklch, var(--foreground) 88%, transparent);
+    line-height: 1.7;
+  }
+  .answer-prose > :first-child {
+    margin-top: 0;
+  }
+  .answer-prose > :last-child {
+    margin-bottom: 0;
+  }
+  .answer-prose p {
+    margin: 0.6rem 0;
+  }
+  .answer-prose strong {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  .answer-prose ul,
+  .answer-prose ol {
+    margin: 0.6rem 0;
+    padding-left: 1.25rem;
+    display: grid;
+    gap: 0.25rem;
+  }
+  .answer-prose ul {
+    list-style: disc;
+  }
+  .answer-prose ol {
+    list-style: decimal;
+  }
+  .answer-prose li::marker {
+    color: var(--muted-foreground);
+    font-family: var(--font-mono);
+    font-size: 0.78em;
+  }
+  .answer-prose blockquote {
+    margin: 0.9rem 0;
+    border-left: 2px solid color-mix(in oklch, var(--warning) 60%, transparent);
+    background: color-mix(in oklch, var(--warning) 6%, transparent);
+    border-radius: 0 0.6rem 0.6rem 0;
+    padding: 0.6rem 0.85rem;
+    color: color-mix(in oklch, var(--foreground) 72%, transparent);
+    font-size: 0.94em;
+  }
+  .answer-prose blockquote p {
+    margin: 0;
+  }
+  .answer-prose code {
+    border-radius: 0.25rem;
+    background: color-mix(in oklch, var(--foreground) 6%, transparent);
+    padding: 0.08rem 0.3rem;
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+  }
+  .answer-prose a {
+    color: var(--foreground);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .answer-prose hr {
+    border-color: var(--border);
+    margin: 1rem 0;
+  }
+}
+
+
+@layer utilities {
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+  .scrollbar-hide {
+    scrollbar-width: none;
+  }
+
+  .mask-b-fade {
+    mask-image: linear-gradient(to bottom, black 60%, transparent);
+  }
+
+  .glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid var(--glass-border);
+  }
+
+  .recon-grid {
+    background-image:
+      linear-gradient(to right, oklch(20% 0.012 75 / 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, oklch(20% 0.012 75 / 0.045) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  .recon-noise {
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  }
+
+  .rule-label {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+
+  .hairline {
+    box-shadow: 0 0 0 1px var(--border);
+  }
+
+  .press {
+    transition: transform 120ms var(--ease-out);
+  }
+  .press:active {
+    transform: scale(0.97);
+  }
+}
+
+@utility scrollbar-hide {
+  &::-webkit-scrollbar {
+    display: none;
+  }
+    scrollbar-width: none;
+}
+
+@utility mask-radial-fade {
+    mask-image: radial-gradient(ellipse at center, black 40%, transparent 75%);
+}
+
+@utility mask-b-fade {
+    mask-image: linear-gradient(to bottom, black 60%, transparent);
+}
+
+@utility glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.06) inset, 0 24px 60px -24px rgb(0 0 0 / 0.45);
+}
+
+@utility glass-strong {
+    background: var(--glass-strong-bg);
+    backdrop-filter: blur(16px);
+}
+
+@utility glass-thin {
+    background: var(--glass-thin-bg);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--glass-border);
+}
+
+@utility press {
+    transition: transform 120ms var(--ease-out);
+  &:active {
+    transform: scale(0.97);
+  }
+}

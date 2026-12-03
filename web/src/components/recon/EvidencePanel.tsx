@@ -79,6 +79,12 @@ function FindingCard({
       <p className="mt-1.5 text-[12px] leading-relaxed text-muted-foreground">
         {finding.reason}
       </p>
+      {finding.decision || finding.goal ? (
+        <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
+          {finding.decision ? `${finding.decision} · ` : ""}
+          {finding.goal ?? "no goal recorded"}
+        </p>
+      ) : null}
 
       {finding.unmet.length ? (
         <div className="mt-3 flex flex-wrap gap-1.5">
@@ -128,7 +134,11 @@ function FindingCard({
 
 export function EvidencePanel({ result }: { result: ReconResult }) {
   const heading =
-    result.verdict === "allow" ? "Why Recon cleared it" : "Why Recon said no";
+    result.verdict === "allow"
+      ? "Why Recon cleared it"
+      : result.verdict === "clarify"
+        ? "What Recon still needs"
+        : "Why Recon said no";
   const triggered = result.findings.filter((finding) => finding.status === "triggered");
   const settled = result.findings.filter((finding) => finding.status !== "triggered");
   const citations: CitationItem[] = result.citations.map((citation) => ({
@@ -215,6 +225,26 @@ export function EvidencePanel({ result }: { result: ReconResult }) {
                 triggered.map((finding, index) => (
                   <FindingCard key={finding.ruleId} finding={finding} index={index} />
                 ))
+              ) : result.verdict === "clarify" && result.clarification ? (
+                <div className="rounded-xl border border-[var(--accent)]/25 bg-[var(--accent)]/5 p-5">
+                  <CircleDashed className="mx-auto size-6 text-[var(--accent)]" />
+                  <p className="mt-2 text-center text-[13px] font-medium">
+                    No rule has been applied yet
+                  </p>
+                  <ul className="mx-auto mt-3 max-w-xl space-y-1.5">
+                    {result.clarification.questions.map((question) => (
+                      <li
+                        key={question}
+                        className="text-[11.5px] leading-relaxed text-muted-foreground"
+                      >
+                        {question}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-3 text-center text-[11px] text-muted-foreground">
+                    {result.clarification.missing.join(" + ")} missing
+                  </p>
+                </div>
               ) : (
                 <div className="rounded-xl border border-[var(--success)]/20 bg-[var(--success)]/5 p-5 text-center">
                   <Check className="mx-auto size-6 text-[var(--success)]" />
@@ -390,6 +420,11 @@ export function EvidencePanel({ result }: { result: ReconResult }) {
                       <span className="min-w-0 flex-1 truncate text-[11.5px]">
                         {rule.title}
                       </span>
+                      {rule.decision || rule.goal ? (
+                        <span className="hidden font-mono text-[9px] text-muted-foreground md:inline">
+                          {rule.decision ?? rule.goal}
+                        </span>
+                      ) : null}
                       <span className="hidden font-mono text-[9px] uppercase tracking-[0.1em] text-muted-foreground sm:inline">
                         {rule.severity}
                       </span>

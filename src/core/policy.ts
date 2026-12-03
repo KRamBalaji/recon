@@ -4,6 +4,8 @@ import { evidenceForRule } from "./knowledge.js";
 import type {
   CheckContext,
   CheckedRule,
+  Clarification,
+  ClarificationField,
   DayOfWeek,
   Environment,
   FactCondition,
@@ -63,17 +65,15 @@ function dayFromText(text: string): DayOfWeek | "unknown" {
   return "unknown";
 }
 
-function environmentFromText(text: string, hasRelease: boolean): Environment {
+function environmentFromText(text: string): Environment {
   if (/\b(staging|stage|preview|sandbox)\b/.test(text)) return "staging";
   if (/\b(dev|development|localhost)\b/.test(text)) return "development";
-  if (
-    /\b(production|prod|live|customers?|deploy|release|ship|merge to main|promote)\b/.test(
-      text,
-    )
-  ) {
+  if (/\b(production|prod|live|customer-facing|customers)\b/.test(text)) {
     return "production";
   }
-  return hasRelease ? "production" : "unknown";
+  // A bare "deploy", "release", or "merge to main" does not tell us where the
+  // change lands. Recon asks instead of assuming production.
+  return "unknown";
 }
 
 function detectIntents(text: string): Set<Intent> {
@@ -156,12 +156,13 @@ function deriveFacts(
     intents.add("approval");
   }
 
-  const hasRelease = intents.has("release");
-  const environment = context.environment ?? environmentFromText(text, hasRelease);
+  const environment = context.environment ?? environmentFromText(text);
   const dayOfWeek =
     context.dayOfWeek === "today"
       ? todayName()
-      : (context.dayOfWeek ?? dayFromText(text));
+      : context.dayOfWeek === "unknown"
+        ? "unknown"
+        : (context.dayOfWeek ?? dayFromText(text));
 
   const directToMain =
     context.directToMain ??
@@ -258,6 +259,34 @@ export function evaluateFacts(
   return deriveFacts(question, proposedAction, context);
 }
 
+/**
+ * Facts that are genuinely required before a release rule can be applied.
+ * Recon returns a question for these instead of quietly assuming production
+ * or inventing a weekday. A guess here changes the verdict.
+ */
+function clarificationFor(facts: Facts): Clarification | undefined {
+  if (!facts.intents.includes("release")) return undefined;
+
+  const missing: ClarificationField[] = [];
+  const questions: string[] = [];
+
+  if (facts.environment === "unknown") {
+    missing.push("environment");
+    questions.push(
+      "Which environment is this going to — production, staging, or development?",
+    );
+  }
+
+  if (facts.environment === "production" && facts.dayOfWeek === "unknown") {
+    missing.push("dayOfWeek");
+    questions.push(
+      "Which day will this go out? A Friday production release needs on-call sign-off.",
+    );
+  }
+
+  return missing.length ? { missing, questions } : undefined;
+}
+
 function conditionHolds(condition: FactCondition, facts: Facts): boolean {
   const value = facts[condition.fact];
   if (condition.isTrue !== undefined) {
@@ -339,6 +368,7 @@ export interface Evaluation {
   findings: RuleFinding[];
   checkedRules: CheckedRule[];
   verdict: Verdict;
+  clarification?: Clarification;
   triggered: RuleFinding[];
   satisfied: RuleFinding[];
 }
@@ -375,6 +405,8 @@ export function evaluatePolicies(
         status === "satisfied"
           ? `Requirement met: ${(rule.requires ?? []).map((req) => req.label).join(", ") || "conditions satisfied"}.`
           : reasonFor(rule, facts),
+      decision: rule.decision,
+      goal: rule.goal,
       evidence: evidenceForRule(rule),
       unmet: unmet.map((req) => req.label),
       coaching: rule.coaching,
@@ -400,15 +432,30 @@ export function evaluatePolicies(
     }
   }
 
+  const clarification = clarificationFor(facts);
+  if (verdict === "allow" && clarification) {
+    verdict = "clarify";
+  }
+
   const checkedRules: CheckedRule[] = findings.map((finding) => ({
     ruleId: finding.ruleId,
     title: finding.title,
     severity: finding.severity,
     status: finding.status,
     verdict: finding.verdict,
+    decision: finding.decision,
+    goal: finding.goal,
   }));
 
-  return { facts, findings, checkedRules, verdict, triggered, satisfied };
+  return {
+    facts,
+    findings,
+    checkedRules,
+    verdict,
+    clarification,
+    triggered,
+    satisfied,
+  };
 }
 
 export function rulesForPrompt(): Array<Pick<PolicyRule, "id" | "title" | "verdict">> {

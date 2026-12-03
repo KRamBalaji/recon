@@ -9,6 +9,8 @@ export function verdictStatus(verdict: Verdict): AnimatedBadgeStatus {
       return "warning";
     case "coach":
       return "info";
+    case "clarify":
+      return "info";
     default:
       return "success";
   }
@@ -21,6 +23,8 @@ export function verdictColor(verdict: Verdict): string {
     case "require_approval":
       return "text-[var(--warning)]";
     case "coach":
+      return "text-[var(--accent)]";
+    case "clarify":
       return "text-[var(--accent)]";
     default:
       return "text-[var(--success)]";
@@ -35,6 +39,8 @@ export function verdictDot(verdict: Verdict): string {
       return "bg-[var(--warning)]";
     case "coach":
       return "bg-[var(--accent)]";
+    case "clarify":
+      return "bg-[var(--accent)]";
     default:
       return "bg-[var(--success)]";
   }
@@ -47,6 +53,8 @@ export function verdictSoft(verdict: Verdict): string {
     case "require_approval":
       return "bg-[color-mix(in_oklch,var(--warning)_12%,transparent)]";
     case "coach":
+      return "bg-[color-mix(in_oklch,var(--accent)_14%,transparent)]";
+    case "clarify":
       return "bg-[color-mix(in_oklch,var(--accent)_14%,transparent)]";
     default:
       return "bg-[color-mix(in_oklch,var(--success)_10%,transparent)]";

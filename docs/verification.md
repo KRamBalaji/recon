@@ -26,7 +26,9 @@ RECON_GATE_ENV=production \
 npm run gate
 ```
 
-That should print `GATE: BLOCK` and exit `2`.
+That should print `GATE: STOP (needs sign-off)` and exit `2`. A request with no
+environment or day prints `GATE: NEEDS DETAIL` and exits `4`; it is a request for
+information, not a soft allow.
 
 ## What CI runs
 
@@ -38,7 +40,10 @@ That should print `GATE: BLOCK` and exit `2`.
 3. `npm test`
 4. `npm run smoke:mcp`
 5. `npm run build`
-6. a release-gate demo that asserts the Friday action exits `2`
+6. a release-gate demo that asserts the Friday action stops with
+   `GATE: STOP (needs sign-off)` and exits `2`;
+7. a pre-push gate run that asserts the same declared Friday release stops with
+   `GATE: STOP` and exits `2`.
 
 CI sets `RECON_LLM=scripted`, so no API key or network call is involved.
 
@@ -59,8 +64,9 @@ This is the mapping between the eight rules in
 | `NW-AI-001` | `requires human review for AI-written code` | `allows AI-written code after a human review` |
 | `NW-INC-001` | `asks for rollback first during an incident` | `allows rollback-first during an incident` |
 
-The validator, retrieval, trace store, and provider wiring also have their own
-tests in `tests/recon.test.ts` and `tests/llm.test.ts`.
+The validator, retrieval, trace store, provider wiring, missing-context
+clarification, and the action-gate contract also have tests in
+`tests/recon.test.ts` and `tests/llm.test.ts`.
 
 ## What is not covered yet
 
@@ -70,3 +76,6 @@ tests in `tests/recon.test.ts` and `tests/llm.test.ts`.
   it. That is a client behavior, not a server behavior; the action gate is the
   enforceable part.
 - Visual regression tests for the console.
+- A real GitHub branch-protection rule attached to the release gate. The
+  pre-push hook and the CI job are wired; protection on the default branch is an
+  admin setting, not something in the repository.

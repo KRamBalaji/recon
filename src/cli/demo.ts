@@ -21,7 +21,7 @@ const palette = {
 function verdictColor(result: ReconResult): string {
   if (result.verdict === "block") return palette.red;
   if (result.verdict === "require_approval") return palette.yellow;
-  if (result.verdict === "coach") return palette.cyan;
+  if (result.verdict === "coach" || result.verdict === "clarify") return palette.cyan;
   return palette.green;
 }
 
@@ -42,8 +42,19 @@ function printResult(result: ReconResult): void {
       `${color}●${palette.reset} ${palette.bold}${finding.ruleId}${palette.reset}  ${finding.title} ${palette.dim}(${finding.verdict}, ${finding.severity})${palette.reset}`,
     );
     console.log(`  ${finding.reason}`);
+    if (finding.decision) {
+      console.log(
+        `  ${palette.dim}${finding.decision}${finding.goal ? ` · ${finding.goal}` : ""}${palette.reset}`,
+      );
+    }
   }
-  if (triggered.length === 0) console.log(`${palette.green}No rules triggered.${palette.reset}`);
+  if (triggered.length === 0) {
+    console.log(
+      result.clarification
+        ? `${palette.cyan}No rule applied yet. ${result.clarification.questions.join(" ")}${palette.reset}`
+        : `${palette.green}No rules triggered.${palette.reset}`,
+    );
+  }
   console.log(`\n${palette.bold}Sources${palette.reset}`);
   for (const citation of result.citations) {
     console.log(

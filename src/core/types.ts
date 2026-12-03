@@ -4,16 +4,30 @@
  * same explanation of a guardrail decision.
  */
 
-export type Verdict = "allow" | "coach" | "require_approval" | "block";
+export type Verdict =
+  | "allow"
+  | "clarify"
+  | "coach"
+  | "require_approval"
+  | "block";
+export type RuleVerdict = Exclude<Verdict, "allow" | "clarify">;
 export type Severity = "low" | "medium" | "high" | "critical";
 export type RuleStatus = "triggered" | "satisfied" | "not_applicable";
 
 export const VERDICT_RANK: Record<Verdict, number> = {
   allow: 0,
-  coach: 1,
-  require_approval: 2,
-  block: 3,
+  clarify: 1,
+  coach: 2,
+  require_approval: 3,
+  block: 4,
 };
+
+export type ClarificationField = "dayOfWeek" | "environment";
+
+export interface Clarification {
+  missing: ClarificationField[];
+  questions: string[];
+}
 
 export const SEVERITY_RANK: Record<Severity, number> = {
   low: 0,
@@ -47,7 +61,7 @@ export type DataClass = "public" | "internal" | "confidential" | "restricted";
 
 export interface CheckContext {
   /** Overrides what Recon infers from the text. */
-  dayOfWeek?: DayOfWeek | "today";
+  dayOfWeek?: DayOfWeek | "today" | "unknown";
   environment?: Environment;
   /** True only when a specific human approval is already recorded. */
   hasOnCallSignoff?: boolean;
@@ -132,8 +146,12 @@ export interface PolicyRule {
   id: string;
   title: string;
   severity: Severity;
-  verdict: Exclude<Verdict, "allow">;
+  verdict: RuleVerdict;
   summary: string;
+  /** The Northwind decision that explains why the rule exists. */
+  decision?: string;
+  /** The Q4 goal or top-level goal this rule supports. */
+  goal?: string;
   source: string;
   section: string;
   quote: string;
@@ -200,10 +218,12 @@ export interface RuleFinding {
   ruleId: string;
   title: string;
   severity: Severity;
-  verdict: Exclude<Verdict, "allow">;
+  verdict: RuleVerdict;
   status: RuleStatus;
   summary: string;
   reason: string;
+  decision?: string;
+  goal?: string;
   evidence: Evidence;
   unmet: string[];
   coaching: string[];
@@ -216,7 +236,9 @@ export interface CheckedRule {
   title: string;
   severity: Severity;
   status: RuleStatus;
-  verdict: Exclude<Verdict, "allow">;
+  verdict: RuleVerdict;
+  decision?: string;
+  goal?: string;
 }
 
 export interface TraceStep {
@@ -274,6 +296,8 @@ export interface ReconResult {
   answer: string;
   findings: RuleFinding[];
   checkedRules: CheckedRule[];
+  /** Present when Recon needs the day or environment before it can apply a rule. */
+  clarification?: Clarification;
   coaching: {
     questions: string[];
     safeSteps: string[];

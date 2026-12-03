@@ -56,9 +56,11 @@ The brief asks what we haven't thought of. The honest list:
 3. **Identity and authority.** MCP is a local stdio process with no auth. A tool
    that can see release and customer data needs per-user scopes and an approval
    source of truth.
-4. **Ambiguity.** Facts are inferred from phrasing. The next version should let the
-   model propose facts, have deterministic code check them, and ask the person when
-   the request is ambiguous instead of guessing.
+4. **Ambiguity.** Facts are inferred from phrasing. Recon now returns a
+   `clarify` verdict with specific questions when the environment or day is
+   missing, so release checks never guess. The next version should let the model
+   propose facts, have deterministic code check them, and ask the person when the
+   request is ambiguous instead of guessing.
 
 ## Next steps
 
@@ -90,9 +92,9 @@ In rough priority order:
 ## Known limitations
 
 - This is a prototype with invented Northwind pages and data.
-- The policy facts are inferred with a small set of patterns. Ambiguous phrasing
-  should be clarified, not guessed; explicit `context` overrides are the escape
-  hatch.
+- The policy facts are inferred with a small set of patterns. Recon asks for the
+  environment or day when a release leaves them open; other ambiguous evidence
+  should still be sent via explicit `context` overrides, not guessed from prose.
 - The audit log is local JSONL with no retention, encryption, or access control.
 - The UI auto-runs the demo on load, so opening it adds a trace. That is fine for a
   demo but would be a preference in a real product.

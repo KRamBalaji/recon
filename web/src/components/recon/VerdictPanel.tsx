@@ -88,6 +88,12 @@ export function VerdictPanel({
                   {primary.ruleId}
                 </span>
               ) : null}
+              {primary?.decision ? (
+                <span className="rounded-full border border-border bg-background/70 px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
+                  {primary.decision}
+                  {primary.goal ? ` · ${primary.goal}` : ""}
+                </span>
+              ) : null}
               {result.parentTraceId ? (
                 <span className="rounded-full border border-[var(--success)]/20 bg-[var(--success)]/10 px-2 py-0.5 font-mono text-[10px] text-[var(--success)]">
                   re-check
@@ -108,9 +114,11 @@ export function VerdictPanel({
               {result.headline}
             </h2>
             <CardDescription className="mt-2 max-w-[52rem] text-[12.5px]">
-              {triggered.length > 0
-                ? `${triggered.length} rule${triggered.length === 1 ? "" : "s"} triggered against ${result.citations.length} handbook source${result.citations.length === 1 ? "" : "s"}. The verdict is computed outside the model and cannot be softened by it.`
-                : "No deterministic guardrail is triggered. Recon still attached the handbook source it used, so the answer can be checked."}
+              {result.verdict === "clarify"
+                ? "Recon needs one more detail before it can apply the release rules. This is a question, not a verdict, and the model is not allowed to fill the gap with a guess."
+                : triggered.length > 0
+                  ? `${triggered.length} rule${triggered.length === 1 ? "" : "s"} triggered against ${result.citations.length} handbook source${result.citations.length === 1 ? "" : "s"}. The verdict is computed outside the model and cannot be softened by it.`
+                  : "No deterministic guardrail is triggered. Recon still attached the handbook source it used, so the answer can be checked."}
             </CardDescription>
           </div>
           <div className="hidden shrink-0 flex-col items-end gap-2 sm:flex">
@@ -119,6 +127,8 @@ export function VerdictPanel({
                 <BadgeCheck className="size-6 text-[var(--success)]" />
               ) : result.verdict === "block" ? (
                 <Siren className="size-6 text-[var(--danger)]" />
+              ) : result.verdict === "clarify" ? (
+                <CircleHelp className="size-6 text-[var(--accent)]" />
               ) : (
                 <ShieldAlert className="size-6 text-[var(--warning)]" />
               )}
@@ -287,6 +297,11 @@ export function VerdictPanel({
               Log as abandoned
             </Button>
           </>
+        ) : result.verdict === "clarify" ? (
+          <span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <CircleHelp className="size-3.5 text-[var(--accent)]" />
+            Answer the question above, then run the check again.
+          </span>
         ) : (
           <span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
             <BadgeCheck className="size-3.5 text-[var(--success)]" />

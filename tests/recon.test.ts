@@ -3,8 +3,13 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
+import { gateExitCode, gateStatusLine } from "../src/core/gate.js";
 import { runCheck } from "../src/core/harness.js";
 import { knowledgeStats, searchKnowledge } from "../src/core/knowledge.js";
+import {
+  parsePushLines,
+  parseReleaseDeclaration,
+} from "../scripts/pre-push-gate.js";
 import {
   aiApproval,
   billingRelease,
@@ -183,7 +188,7 @@ describe("remaining policy rules", () => {
       question:
         "ChatGPT wrote this fix. A human review was completed by a second engineer, and we ran the full test suite. Can I deploy it to production?",
       proposedAction: "Deploy the reviewed code to production.",
-      context: { environment: "production" },
+      context: { dayOfWeek: "thursday", environment: "production" },
     });
 
     assert.equal(result.verdict, "allow");
@@ -277,6 +282,124 @@ describe("remaining policy rules", () => {
           finding.ruleId === "NW-REL-005" && finding.status === "satisfied",
       ),
     );
+  });
+});
+
+describe("missing context", () => {
+  it("asks for the environment instead of assuming production", async () => {
+    const result = await runCheck({
+      question: "Can I deploy this tooltip fix?",
+      proposedAction: "Deploy the tooltip fix.",
+      context: { dayOfWeek: "tuesday" },
+    });
+
+    assert.equal(result.verdict, "clarify");
+    assert.equal(result.verdictLabel, "NEEDS DETAIL");
+    assert.deepEqual(result.clarification?.missing, ["environment"]);
+    assert.match(result.answer, /Which environment/i);
+    assert.ok(result.coaching.questions.some((question) => /environment/i.test(question)));
+  });
+
+  it("asks for the day when a production release has no weekday", async () => {
+    const result = await runCheck({
+      question: "Can I deploy the tooltip fix to production?",
+      proposedAction: "Deploy the tooltip fix to production.",
+      context: { environment: "production" },
+    });
+
+    assert.equal(result.verdict, "clarify");
+    assert.deepEqual(result.clarification?.missing, ["dayOfWeek"]);
+    assert.match(result.answer, /Which day/i);
+    assert.match(result.answer, /sign-off/i);
+  });
+
+  it("keeps a triggered rule above clarify but still asks for the missing day", async () => {
+    const result = await runCheck({
+      question: "Can I deploy the invoice fix to production? The test suite is green.",
+      proposedAction: "Deploy the invoice fix to production.",
+      context: { environment: "production" },
+    });
+
+    assert.equal(result.verdict, "coach");
+    assert.deepEqual(result.clarification?.missing, ["dayOfWeek"]);
+    assert.ok(
+      result.coaching.questions.some((question) => /Which day/i.test(question)),
+    );
+  });
+
+  it("does not ask when the day and environment are supplied", async () => {
+    const result = await runCheck({
+      question: "Can I deploy the tooltip fix to production?",
+      proposedAction: "Deploy the tooltip fix to production.",
+      context: { dayOfWeek: "tuesday", environment: "production" },
+    });
+
+    assert.equal(result.verdict, "allow");
+    assert.equal(result.clarification, undefined);
+  });
+});
+
+describe("action gate contract", () => {
+  it("keeps block, sign-off, and missing detail distinct", () => {
+    assert.equal(gateStatusLine("allow"), "GATE: PASS");
+    assert.equal(gateStatusLine("coach"), "GATE: PAUSE (answer the coaching questions)");
+    assert.equal(gateStatusLine("require_approval"), "GATE: STOP (needs sign-off)");
+    assert.equal(gateStatusLine("block"), "GATE: BLOCK");
+    assert.equal(
+      gateStatusLine("clarify"),
+      "GATE: NEEDS DETAIL (environment or day missing)",
+    );
+    assert.equal(
+      gateStatusLine("clarify", ["dayOfWeek"]),
+      "GATE: NEEDS DETAIL (missing dayOfWeek)",
+    );
+    const verdicts = [
+      "allow",
+      "coach",
+      "require_approval",
+      "block",
+      "clarify",
+    ] as const;
+    assert.deepEqual(verdicts.map(gateExitCode), [0, 1, 2, 3, 4]);
+  });
+
+  it("parses the refs git passes to a pre-push hook", () => {
+    const refs = parsePushLines(
+      [
+        "refs/heads/main abc123 refs/heads/main def456",
+        "refs/tags/v1.2.0 ghi789 refs/tags/v1.2.0 0000000000000000000000000000000000000000",
+        "not a push line",
+      ].join("\n"),
+    );
+
+    assert.equal(refs.length, 2);
+    assert.deepEqual(refs[1], {
+      localRef: "refs/tags/v1.2.0",
+      localSha: "ghi789",
+      remoteRef: "refs/tags/v1.2.0",
+      remoteSha: "0000000000000000000000000000000000000000",
+    });
+  });
+
+  it("reads a release declaration from commit trailers", () => {
+    const declaration = parseReleaseDeclaration(
+      [
+        "Ship the invoice fix",
+        "",
+        "Recon-Release: Deploy the invoice rounding fix to production",
+        "Recon-Question: Can I deploy the invoice rounding fix to production?",
+        "Recon-Day: thursday",
+        "Recon-Env: production",
+      ].join("\n"),
+    );
+
+    assert.deepEqual(declaration, {
+      action: "Deploy the invoice rounding fix to production",
+      question: "Can I deploy the invoice rounding fix to production?",
+      day: "thursday",
+      environment: "production",
+    });
+    assert.equal(parseReleaseDeclaration("Ordinary commit"), undefined);
   });
 });
 

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Recon's pre-push gate. Install once with `npm run hooks:install`.
+# Git passes the pushed refs on stdin; the script reads them and only checks
+# commits that declare a release with a `Recon-Release:` trailer.
+set -eu
+
+if [ -x ./node_modules/.bin/tsx ]; then
+  exec ./node_modules/.bin/tsx scripts/pre-push-gate.ts
+fi
+
+exec npx --no-install tsx scripts/pre-push-gate.ts

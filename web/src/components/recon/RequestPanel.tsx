@@ -41,6 +41,7 @@ const DAYS: NonNullable<CheckContext["dayOfWeek"]>[] = [
   "saturday",
   "sunday",
   "today",
+  "unknown",
 ];
 
 const ENVIRONMENTS: NonNullable<CheckContext["environment"]>[] = [

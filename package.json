@@ -17,6 +17,8 @@
     "demo": "tsx src/cli/demo.ts",
     "smoke:mcp": "tsx scripts/mcp-smoke.ts",
     "gate": "tsx scripts/release-gate.ts",
+    "gate:push": "tsx scripts/pre-push-gate.ts",
+    "hooks:install": "git config core.hooksPath .githooks",
     "test": "tsx --test tests/*.test.ts",
     "typecheck": "tsc --noEmit && npm --prefix web run typecheck",
     "build": "tsc --noEmit && npm --prefix web run build",

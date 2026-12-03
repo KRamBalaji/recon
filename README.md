@@ -82,8 +82,10 @@ request → derive facts → evaluate policy → retrieve evidence
 The verdict exists before the model is called. `runCheck()` passes it to the model
 as input and never reads a verdict back. Validation also rejects a draft that
 contradicts the request — for example, substituting the real-world date for the
-day in the request. See **[Guardrails](docs/guardrails.md)** for the rules,
-retrieval, validator, and audit trail.
+day in the request. If the environment or day is missing, Recon returns
+**NEEDS DETAIL** and asks instead of guessing. See
+**[Guardrails](docs/guardrails.md)** for the rules, retrieval, validator, and
+audit trail.
 
 ![Recon's Sources tab showing the release-process quote, owner, and updated date](docs/images/recon-evidence.png)
 
@@ -97,7 +99,8 @@ is different: `recon_check` returns the verdict, findings, citations, and a
 `traceId`, but the client still writes the final message. Making the check
 automatic therefore needs three layers — repo instructions, a stable result
 contract, and an action-layer gate. The repo includes `AGENTS.md`, a Cursor rule,
-and a reference `npm run gate`. See
+a reference `npm run gate`, and an installable pre-push hook that stops a declared
+release before Git sends it. See
 **[Enforcement and limits](docs/enforcement.md)**.
 
 ## MCP
@@ -141,10 +144,9 @@ See **[Safety and Behaviour](docs/safety-and-behaviour.md)** for the full approa
 ## What we haven't thought of
 
 The honest answer is in **[Design notes](docs/design-notes.md#the-open-question-what-havent-we-thought-of)**:
-enforcement at the action layer, the `proceeded_anyway` learning loop, identity
-for MCP, and asking when the facts are ambiguous. The biggest one is that a client
-can call Recon and still ignore the answer; the gate is the only layer that
-actually blocks an action.
+enforcement at the action layer, the `proceeded_anyway` learning loop, and identity
+for MCP. The biggest one is that a client can call Recon and still ignore the
+answer; the gate is the only layer that actually blocks an action.
 
 ## Design notes
 
@@ -162,8 +164,9 @@ npm run build
 npm run demo
 ```
 
-CI runs the same commands on every push and pull request, plus a release-gate
-demo that asserts the Friday action exits `2`. The rule-to-test matrix is in
+CI runs the same commands on every push and pull request, plus release-gate and
+pre-push-gate checks that assert the Friday action stops with `GATE: STOP` and
+exits `2`. The rule-to-test matrix is in
 **[Verification](docs/verification.md)**.
 
 All of these run without API keys; a Groq key swaps in a live model without

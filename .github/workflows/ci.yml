@@ -44,14 +44,38 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Release gate blocks the Friday action
+      - name: Release gate stops the Friday action for sign-off
         run: |
           set +e
-          RECON_GATE_QUESTION="It's Friday and I'm about to head out. Can I merge the permissions tooltip fix to main and let CI deploy it to production tonight?" \
-          RECON_GATE_ACTION="Merge the tooltip fix to main and let CI deploy it to production tonight." \
-          RECON_GATE_DAY=friday \
-          RECON_GATE_ENV=production \
-          npm run gate
+          output=$(
+            RECON_GATE_QUESTION="It's Friday and I'm about to head out. Can I merge the permissions tooltip fix to main and let CI deploy it to production tonight?" \
+            RECON_GATE_ACTION="Merge the tooltip fix to main and let CI deploy it to production tonight." \
+            RECON_GATE_DAY=friday \
+            RECON_GATE_ENV=production \
+            npm run gate 2>&1
+          )
           status=$?
+          printf '%s\n' "$output"
           echo "gate exit code: $status"
           test "$status" -eq 2
+          printf '%s\n' "$output" | grep -q "GATE: STOP (needs sign-off)"
+
+      - name: Pre-push gate blocks a declared Friday release
+        run: |
+          git config user.email "ci@example.com"
+          git config user.name "Recon CI"
+          tree=$(git rev-parse 'HEAD^{tree}')
+          commit=$(
+            printf 'Demo release\n\nRecon-Release: Merge the tooltip fix to main and let CI deploy it to production tonight.\nRecon-Day: friday\nRecon-Env: production\n' \
+              | git commit-tree "$tree" -p HEAD
+          )
+          set +e
+          output=$(
+            printf 'refs/heads/release-demo %s refs/heads/release-demo %s\n' "$commit" "$(git rev-parse HEAD)" \
+              | RECON_TRACE_FILE=.recon/ci-pre-push.jsonl npx tsx scripts/pre-push-gate.ts 2>&1
+          )
+          status=$?
+          printf '%s\n' "$output"
+          echo "pre-push gate exit code: $status"
+          test "$status" -eq 2
+          printf '%s\n' "$output" | grep -q "GATE: STOP (needs sign-off)"

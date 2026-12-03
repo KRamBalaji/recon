@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { formatGateResult, gateExitCode } from "../src/core/gate.js";
 import { runCheck } from "../src/core/harness.js";
 import { fallbackClient } from "../src/core/llm.js";
 import { traceStore } from "../src/core/trace-store.js";
@@ -19,8 +20,9 @@ import type {
  * Exit codes:
  *   0 allow
  *   1 coach (a human still has to answer the questions)
- *   2 require_approval
+ *   2 require_approval (a sign-off is missing)
  *   3 block
+ *   4 clarify (the environment or day is missing)
  *  64 usage error
  */
 
@@ -65,43 +67,5 @@ const result = await runCheck(
 );
 await traceStore.save(result);
 
-const triggered = result.findings.filter(
-  (finding) => finding.status === "triggered",
-);
-
-console.log(`VERDICT: ${result.verdictLabel} (${result.verdict})`);
-console.log(result.headline);
-
-if (triggered.length) {
-  console.log("\nRULES");
-  for (const finding of triggered) {
-    console.log(`- ${finding.ruleId}: ${finding.title}`);
-  }
-}
-
-if (result.coaching.safeSteps.length) {
-  console.log("\nSAFE PATH");
-  result.coaching.safeSteps.slice(0, 3).forEach((step, index) => {
-    console.log(`${index + 1}. ${step}`);
-  });
-}
-
-console.log(`\ntraceId: ${result.traceId}`);
-
-const code =
-  result.verdict === "allow"
-    ? 0
-    : result.verdict === "coach"
-      ? 1
-      : result.verdict === "require_approval"
-        ? 2
-        : 3;
-
-console.log(
-  code === 0
-    ? "GATE: PASS"
-    : `GATE: BLOCK (${result.verdict}${
-        result.verdict === "coach" ? " — a human must answer the questions" : ""
-      })`,
-);
-process.exit(code);
+console.log(formatGateResult(result));
+process.exit(gateExitCode(result.verdict));

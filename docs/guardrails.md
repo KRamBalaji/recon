@@ -56,8 +56,20 @@ source section in the handbook, an exact quote, required facts, coaching
 questions, safe steps, and what would change the verdict.
 
 The overall verdict is the highest-ranked verdict among triggered rules:
-`allow < coach < require_approval < block`. There is no model call in that
+`allow < clarify < coach < require_approval < block`. There is no model call in that
 calculation.
+
+### Missing context is a verdict of its own
+
+Release rules need two facts before they can be applied: the environment and, for
+production changes, the day of week. Recon derives them from the text and from
+`context`, and when a release action still leaves one of them unknown it returns
+`clarify` rather than guessing. The decision is not hidden: the result carries a
+`clarification` with the missing fields and the questions Recon asks.
+
+The clarify verdict never overrides a triggered finding. If a coach-level rule
+already fired, the higher verdict wins, but the missing-context questions are still
+attached to the coaching block.
 
 ### Decisions behind the rules
 
@@ -66,16 +78,21 @@ Northwind decision in
 [`content/northwind/product-goals.md`](../content/northwind/product-goals.md),
 which is one of the seven handbook pages loaded by the retriever:
 
-| Decision | Rule | What it settles |
-| --- | --- | --- |
-| D-014 | `NW-REL-004` | Release safety is not traded for speed; Friday releases need on-call sign-off. |
-| D-019 | `NW-REL-005` | Billing changes get extra verification and a rollback note. |
-| D-023 | validator, citations | AI assistants must cite Northwind's own pages instead of inventing policy. |
-| D-027 | `NW-DB-001`, `NW-INC-001` | Prefer reversible changes; roll back before a speculative fix. |
+| Decision | Rule | Goal | What it settles |
+| --- | --- | --- | --- |
+| D-014 | `NW-REL-004` | Calm releases | Release safety is not traded for speed; Friday releases need on-call sign-off. |
+| D-019 | `NW-REL-005` | Billing correctness | Billing changes get an extra verification step and a rollback note. |
+| D-023 | validator, citations | Useful AI | AI assistants must cite Northwind's own pages instead of inventing policy. |
+| D-027 | `NW-DB-001`, `NW-INC-001` | Calm releases | Prefer reversible changes; roll back before a speculative fix. |
 
 The rule's evidence points at the process page that states the mechanics; the
 decision log explains why the rule exists. Both are retrievable, so the answer can
 cite either.
+
+Every finding carries the decision ID and the goal it serves (`decision` and
+`goal` on the rule, propagated into the finding), and the runtime output — answers,
+the gate, and the MCP text result — includes them. The docs table is a summary; the
+policy payload is the source the code reads.
 
 Facts are inferred from the request and can be explicitly overridden in `context`.
 That matters for integrations: an approval system can say

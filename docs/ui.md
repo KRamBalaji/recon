@@ -6,8 +6,9 @@ One screen, three jobs:
 
 1. **Ask** — Maya's question, the proposed action, day, environment, and scenario
    switchers.
-2. **Decide** — verdict, findings with exact evidence, coaching questions, safe
-   steps, and what would change the result.
+2. **Decide** — verdict, findings with exact evidence, decision/goal references,
+   coaching questions, safe steps, and what would change the result. A `clarify`
+   verdict shows what context Recon still needs instead of a finding.
 3. **Inspect** — findings, sources, retrieval scores, trace timeline, rejected
    draft, rule table, and audit log.
 

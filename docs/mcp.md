@@ -9,7 +9,7 @@ The server speaks MCP over stdio and is implemented in
 
 | Tool | Purpose |
 | --- | --- |
-| `recon_check` | Run a question/action through the full loop. Returns verdict, findings, coaching, citations, trace, and validator details. |
+| `recon_check` | Run a question/action through the full loop. Returns verdict (`allow`, `clarify`, `coach`, `require_approval`, `block`), findings with decision/goal references, coaching, citations, trace, and validator details. |
 | `recon_search` | Search the Northwind handbook and return evidence with owners and freshness. |
 | `recon_record_outcome` | Attach what happened next to a trace. |
 | `recon_health` | Show the active model, handbook size, policy version, and trace count. |
@@ -59,10 +59,11 @@ person does not have to say "use recon_check" in every prompt. The example says 
 explicitly so it works in any client.
 
 The tool result includes the authoritative verdict and a `traceId`; the client
-must not soften a `require_approval` or `block` result. That is a contract, not a
-technical control: the client still writes the final prose. See
-**[Enforcement and limits](enforcement.md)** for the three layers and the
-action-layer gate.
+must not soften a `require_approval` or `block` result. A `clarify` result means the
+environment or day was missing, and the client should ask rather than fill the gap
+with a guess. That is a contract, not a technical control: the client still writes
+the final prose. See **[Enforcement and limits](enforcement.md)** for the three
+layers and the action-layer gate.
 
 ![Claude Desktop calling recon_check and receiving NEEDS SIGN-OFF](images/recon-mcp.png)
 

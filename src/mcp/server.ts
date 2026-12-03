@@ -21,7 +21,7 @@ const server = new McpServer(
     instructions: [
       "Recon is Northwind's guardrail layer for AI assistants.",
       "Call recon_check before helping someone release, deploy, handle customer data, or ask for approval.",
-      "The deterministic verdict is authoritative. A recon_check result with verdict require_approval or block must not be softened.",
+      "The deterministic verdict is authoritative. A recon_check result with verdict require_approval or block must not be softened; a clarify result means ask for the missing environment or day.",
       "Use recon_search to quote Northwind's handbook, and recon_record_outcome to log what the person decided afterwards.",
     ].join(" "),
   },
@@ -39,6 +39,7 @@ const contextSchema = z
         "saturday",
         "sunday",
         "today",
+        "unknown",
       ])
       .optional(),
     environment: z
@@ -68,7 +69,7 @@ function readableResult(result: ReconResult): string {
   const findings = triggered
     .map(
       (finding) =>
-        `- ${finding.ruleId} (${finding.verdict}, ${finding.severity}): ${finding.title}\n  ${finding.reason}`,
+        `- ${finding.ruleId} (${finding.verdict}, ${finding.severity}): ${finding.title}\n  ${finding.reason}${finding.decision ? `\n  Decision: ${finding.decision}${finding.goal ? ` · ${finding.goal}` : ""}` : ""}`,
     )
     .join("\n");
   const citations = result.citations
@@ -77,10 +78,13 @@ function readableResult(result: ReconResult): string {
         `- ${citation.docTitle} › ${citation.section} (${citation.docId}, updated ${citation.updated})`,
     )
     .join("\n");
+  const needs = result.clarification?.questions.length
+    ? `\n\nNEEDS\n${result.clarification.questions.map((question) => `- ${question}`).join("\n")}`
+    : "";
   return `VERDICT: ${result.verdictLabel} (${result.verdict})
 ${result.headline}
 
-${result.answer}
+${result.answer}${needs}
 
 FINDINGS
 ${findings || "No triggered policy findings."}
@@ -96,7 +100,7 @@ server.registerTool(
   {
     title: "Check a proposed action against Northwind policy",
     description:
-      "Run a proposed action or question through Recon's deterministic Northwind policy engine, retrieval, and post-generation validator. Returns a verdict (allow, coach, require_approval, block), the exact rule findings, coaching questions, safe next steps, citations, and a trace. Call this before advising on releases, billing changes, customer data, AI approval, migrations, or incidents.",
+      "Run a proposed action or question through Recon's deterministic Northwind policy engine, retrieval, and post-generation validator. Returns a verdict (allow, clarify, coach, require_approval, block), the exact rule findings, coaching questions, safe next steps, citations, and a trace. A clarify result means the environment or day is missing: ask for it instead of guessing. Call this before advising on releases, billing changes, customer data, AI approval, migrations, or incidents.",
     inputSchema: {
       question: z
         .string()

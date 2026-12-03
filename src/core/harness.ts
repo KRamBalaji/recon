@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
   RECON_SYSTEM_PROMPT,
   composeAllowAnswer,
+  composeClarifyAnswer,
   composeSafeAnswer,
   fallbackCitations,
   headlineFor,
@@ -131,10 +132,16 @@ export async function runCheck(
   const retrieved = searchKnowledge(searchQuery, 5);
   const searchMs = Date.now() - searchStarted;
 
+  const clarifyEvidence = evaluation.findings.find(
+    (finding) => finding.ruleId === "NW-REL-004",
+  )?.evidence;
   const requiredCitations = unique([
     ...evaluation.triggered.map((finding) => finding.evidence.docId),
     ...(evaluation.verdict === "allow" && retrieved[0]
       ? [retrieved[0].chunk.docId]
+      : []),
+    ...(evaluation.verdict === "clarify" && clarifyEvidence
+      ? [clarifyEvidence.docId]
       : []),
   ]);
 
@@ -147,12 +154,18 @@ export async function runCheck(
           retrieved,
           evaluation.triggered.map((finding) => finding.evidence),
         )
-      : composeSafeAnswer(
-          input,
-          evaluation.verdict,
-          evaluation.findings,
-          evaluation.triggered.map((finding) => finding.evidence),
-        );
+      : evaluation.verdict === "clarify" && evaluation.clarification
+        ? composeClarifyAnswer(
+            input,
+            evaluation.clarification,
+            clarifyEvidence ? [clarifyEvidence] : [],
+          )
+        : composeSafeAnswer(
+            input,
+            evaluation.verdict,
+            evaluation.findings,
+            evaluation.triggered.map((finding) => finding.evidence),
+          );
   const fallbackDocIds = fallbackCitations(
     evaluation.triggered,
     retrieved,
@@ -287,9 +300,10 @@ export async function runCheck(
   );
 
   const coaching = {
-    questions: unique(
-      evaluation.triggered.flatMap((finding) => finding.coaching),
-    ).slice(0, 5),
+    questions: unique([
+      ...(evaluation.clarification?.questions ?? []),
+      ...evaluation.triggered.flatMap((finding) => finding.coaching),
+    ]).slice(0, 5),
     safeSteps: unique(
       evaluation.triggered.flatMap((finding) => finding.safeSteps),
     ).slice(0, 6),
@@ -317,7 +331,11 @@ export async function runCheck(
     step(
       "policy",
       `Evaluated ${rules().length} deterministic rules`,
-      `${evaluation.triggered.length} triggered · ${evaluation.satisfied.length} satisfied · verdict ${verdictLabel(evaluation.verdict)}`,
+      `${evaluation.triggered.length} triggered · ${evaluation.satisfied.length} satisfied${
+        evaluation.clarification
+          ? ` · missing ${evaluation.clarification.missing.join(" + ")}`
+          : ""
+      } · verdict ${verdictLabel(evaluation.verdict)}`,
       policyMs,
     ),
     step(
@@ -382,6 +400,7 @@ export async function runCheck(
     answer: finalAnswer,
     findings: evaluation.findings,
     checkedRules: evaluation.checkedRules,
+    clarification: evaluation.clarification,
     coaching,
     citations,
     retrieved,
@@ -423,11 +442,20 @@ function buildUserPrompt(
             (finding) => `- ${finding.ruleId} · ${finding.status.toUpperCase()} · ${finding.verdict} · ${finding.severity}
   Title: ${finding.title}
   Why: ${finding.reason}
+  Decision: ${finding.decision ?? "not recorded"}${finding.goal ? ` · Goal: ${finding.goal}` : ""}
   Evidence: ${finding.evidence.docId} > ${finding.evidence.section}
   Quote: "${finding.evidence.quote}"
   Unmet: ${finding.unmet.join("; ") || "none"}`,
           )
           .join("\n\n");
+
+  const clarificationBlock = evaluation.clarification
+    ? `
+MISSING CONTEXT
+${evaluation.clarification.questions.map((question) => `- ${question}`).join("\n")}
+Ask for these. Do not assume the environment or invent the day.
+`
+    : "";
 
   const evidenceBlock = evaluation.triggered
     .map(
@@ -457,7 +485,7 @@ ${JSON.stringify(evaluation.facts, null, 2)}
 
 FINDINGS
 ${findingBlock}
-
+${clarificationBlock}
 EVIDENCE
 ${evidenceBlock}
 

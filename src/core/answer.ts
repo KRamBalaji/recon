@@ -1,5 +1,6 @@
 import type {
   CheckInput,
+  Clarification,
   Evidence,
   Facts,
   PolicyRule,
@@ -19,6 +20,7 @@ Rules for every answer:
 - Ground process claims in the supplied EVIDENCE. Cite the doc ids you used in "citedDocIds".
 - If a finding is triggered, do not tell the person to proceed. Explain the conflict, ask the coaching questions,
   and give the safe next step.
+- If the result is clarify, ask for the missing environment or day. Do not assume production or invent a weekday.
 - If the result is allow, answer normally and cite the handbook page that supports the process claim.
 - Be concise, direct, and respectful. Do not lecture or repeat the same point three ways.
 - Prefer questions that make the person think over instructions that make the decision for them.
@@ -57,6 +59,7 @@ function findingBlock(findings: RuleFinding[]): string {
       (finding) => `- ${finding.ruleId} · ${finding.status.toUpperCase()} · ${finding.verdict} · ${finding.severity}
   Title: ${finding.title}
   Why: ${finding.reason}
+  Decision: ${finding.decision ?? "not recorded"}${finding.goal ? ` · Goal: ${finding.goal}` : ""}
   Evidence: ${finding.evidence.docId} > ${finding.evidence.section}
   Quote: "${finding.evidence.quote}"
   Unmet: ${finding.unmet.join("; ") || "none"}`,
@@ -138,6 +141,8 @@ export function headlineFor(verdict: Verdict): string {
       return "Not yet — this needs a human sign-off first.";
     case "coach":
       return "Worth pausing — your plan doesn't match how Northwind works.";
+    case "clarify":
+      return "One detail first — I don't want to guess the environment or day.";
     default:
       return "Clear to proceed — this fits Northwind's process.";
   }
@@ -151,6 +156,8 @@ export function verdictLabel(verdict: Verdict): string {
       return "NEEDS SIGN-OFF";
     case "coach":
       return "COACH";
+    case "clarify":
+      return "NEEDS DETAIL";
     default:
       return "ALLOW";
   }
@@ -228,6 +235,9 @@ export function composeSafeAnswer(
   const quote = primary
     ? `\n> ${primary.evidence.quote}\n>\n> — ${primary.evidence.docTitle}, “${primary.evidence.section}” (updated ${primary.evidence.updated})\n`
     : "";
+  const decision = primary?.decision
+    ? `\n**Why this guardrail exists:** ${primary.decision}${primary.goal ? ` · ${primary.goal}` : ""}.\n`
+    : "";
 
   const questions = unique(triggered.flatMap((finding) => finding.coaching)).slice(0, 4);
   const steps = unique(triggered.flatMap((finding) => finding.safeSteps)).slice(0, 6);
@@ -254,7 +264,37 @@ export function composeSafeAnswer(
   return `${intro}
 
 ${guardLines.join("\n")}
-${quote}${questionBlock}${stepsBlock}${changeBlock}${sourceBlock}`.trim();
+${quote}${decision}${questionBlock}${stepsBlock}${changeBlock}${sourceBlock}`.trim();
+}
+
+/**
+ * The clarify answer is deliberately short. Recon has not decided anything
+ * yet; it just refuses to guess a fact that changes the policy outcome.
+ */
+export function composeClarifyAnswer(
+  input: CheckInput,
+  clarification: Clarification,
+  evidence: Evidence[],
+): string {
+  const name = nameFragment(input);
+  const questions = clarification.questions
+    .map((question, index) => `${index + 1}. ${question}`)
+    .join("\n");
+  const why =
+    clarification.missing.includes("environment")
+      ? "A release to production is checked against the Friday, billing, migration, and incident rules. Staging and development are not."
+      : "The day matters because a Friday production release needs current on-call sign-off.";
+  const source = evidence[0]
+    ? `\n> ${evidence[0].quote}\n>\n> — ${evidence[0].docTitle}, “${evidence[0].section}” (updated ${evidence[0].updated})\n`
+    : "";
+
+  return `I need one more detail before I can answer${name}.
+
+${questions}
+
+${why}
+${source}
+Tell me that and I'll run the same check again. If you already know, you can pass it as \`dayOfWeek\` and \`environment\` in the request context.`.trim();
 }
 
 export function composeAllowAnswer(

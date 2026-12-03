@@ -118,10 +118,13 @@ npm run smoke:mcp   # real stdio MCP client/server round trip
 npm run build       # server types + web production build
 npm run demo        # Friday conflict and the signed-off follow-up
 npm run gate        # reference release gate (needs RECON_GATE_* or flags)
+npm run gate:push   # same gate, fed by Git-style push refs on stdin
+npm run hooks:install # point git at .githooks
 ```
 
-CI runs the same commands on every push and pull request, plus a release-gate
-demo. The rule-to-test matrix is in **[Verification](verification.md)**.
+CI runs the same commands on every push and pull request, plus the release gate
+stop case and the pre-push gate. The rule-to-test matrix is in
+**[Verification](verification.md)**.
 
 The demo and tests run without API keys. The scripted model exists so the
 guardrail loop is visible offline; a configured Groq key swaps in a real,

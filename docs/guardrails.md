@@ -83,7 +83,7 @@ which is one of the seven handbook pages loaded by the retriever:
 | D-014 | `NW-REL-004` | Calm releases | Release safety is not traded for speed; Friday releases need on-call sign-off. |
 | D-019 | `NW-REL-005` | Billing correctness | Billing changes get an extra verification step and a rollback note. |
 | D-023 | validator, citations | Useful AI | AI assistants must cite Northwind's own pages instead of inventing policy. |
-| D-027 | `NW-DB-001`, `NW-INC-001` | Calm releases | Prefer reversible changes; roll back before a speculative fix. |
+| D-027 | `NW-DB-001`, `NW-INC-001` | Calm releases | Prefer reversible changes; two-phase migrations add the new shape before removing the old, and incidents roll back first. |
 
 The rule's evidence points at the process page that states the mechanics; the
 decision log explains why the rule exists. Both are retrievable, so the answer can

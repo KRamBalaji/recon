@@ -126,6 +126,10 @@ If the verdict is not `allow`, the push is refused. A version tag
 tagged commit; a tag without one is refused with `GATE: NEEDS DETAIL`. Pushes with
 no release declaration are left alone, so ordinary work is not blocked.
 
+The `Recon-Release:` trailer is added by whoever prepares the release commit — the
+on-call engineer or the assistant acting for them — whenever the commit ships a
+production release, deploy, promotion, or rollback.
+
 The hook is a speed bump, not a jail: `git push --no-verify` bypasses any Git
 hook. The CI check in
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) exercises the same

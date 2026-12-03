@@ -60,7 +60,9 @@ The brief asks what we haven't thought of. The honest list:
    `clarify` verdict with specific questions when the environment or day is
    missing, so release checks never guess. The next version should let the model
    propose facts, have deterministic code check them, and ask the person when the
-   request is ambiguous instead of guessing.
+   request is ambiguous instead of guessing. The still-open half of that question is
+   whether the approval or sign-off stated in the request is real, which the current
+   harness takes from an explicit `context` flag rather than trusting prose.
 
 ## Next steps
 

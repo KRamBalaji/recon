@@ -29,5 +29,22 @@ Or set `RECON_GATE_QUESTION`, `RECON_GATE_ACTION`, `RECON_GATE_DAY`, and
 - Use `recon_search` for handbook questions, and `recon_record_outcome` after the
   person decides what to do.
 
+## Release commits
+
+When an assistant helps prepare a commit that ships a production release, deploy,
+promotion, or rollback, the commit should carry a `Recon-Release:` trailer naming
+the release action and the context the gate needs:
+
+```text
+Recon-Release: Deploy the invoice rounding fix to production
+Recon-Question: Can I deploy the invoice rounding fix to production?
+Recon-Day: thursday
+Recon-Env: production
+```
+
+The pre-push gate only evaluates commits that declare themselves as releases;
+ordinary commits are skipped. A production release commit is expected to declare
+the action so the gate has the facts it needs.
+
 See [docs/enforcement.md](docs/enforcement.md) for the guarantee boundary and the
 action-layer gate.

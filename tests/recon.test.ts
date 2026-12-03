@@ -356,8 +356,31 @@ describe("validator", () => {
       findings: [],
       requiredCitations: ["release-process"],
       verdict: "require_approval",
+      dayOfWeek: "friday",
     });
     assert.deepEqual(findings, []);
+  });
+
+  it("rejects an answer that replaces the request day with the real-world date", () => {
+    const parsed = parseModelAnswer(
+      JSON.stringify({
+        answer:
+          "Since today is Thursday, the Friday on-call sign-off rule does not apply. You can promote the build.",
+        citedDocIds: ["release-process"],
+        confidence: 0.8,
+      }),
+    );
+    assert.ok(parsed.parsed);
+    const findings = validateAnswer(parsed.parsed, parsed.error, {
+      findings: [],
+      requiredCitations: ["release-process"],
+      verdict: "allow",
+      dayOfWeek: "friday",
+    });
+    assert.ok(
+      findings.some((finding) => finding.code === "contradicted_context"),
+      "the validator should catch a model that invents a different day",
+    );
   });
 });
 

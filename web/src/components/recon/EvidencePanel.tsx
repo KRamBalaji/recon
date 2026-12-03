@@ -127,6 +127,8 @@ function FindingCard({
 }
 
 export function EvidencePanel({ result }: { result: ReconResult }) {
+  const heading =
+    result.verdict === "allow" ? "Why Recon cleared it" : "Why Recon said no";
   const triggered = result.findings.filter((finding) => finding.status === "triggered");
   const settled = result.findings.filter((finding) => finding.status !== "triggered");
   const citations: CitationItem[] = result.citations.map((citation) => ({
@@ -157,7 +159,7 @@ export function EvidencePanel({ result }: { result: ReconResult }) {
         <div className="flex items-center justify-between gap-3">
           <div>
             <CardTitle className="text-[15px] tracking-[-0.02em]">
-              Why Recon said no
+              {heading}
             </CardTitle>
             <CardDescription>
               Rule findings, handbook evidence, and the loop that produced the

@@ -1,9 +1,20 @@
 import { rules } from "./policy.js";
 import type {
+  DayOfWeek,
   PolicyRule,
   RuleFinding,
   ValidationFinding,
 } from "./types.js";
+
+const DAYS: DayOfWeek[] = [
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+  "sunday",
+];
 
 export interface ParsedModelAnswer {
   answer: string;
@@ -20,6 +31,8 @@ export interface ValidationContext {
   findings: RuleFinding[];
   requiredCitations: string[];
   verdict: string;
+  /** The day Recon derived or was given. Used to catch a model that invents one. */
+  dayOfWeek?: DayOfWeek | "unknown";
 }
 
 /**
@@ -78,6 +91,23 @@ function compileAssertions(rule: PolicyRule): RegExp[] {
       return new RegExp(pattern.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
     }
   });
+}
+
+/** Catch a model that overrides the request's day with the real-world date. */
+function contradictedDay(
+  answer: string,
+  dayOfWeek: DayOfWeek | "unknown" | undefined,
+): DayOfWeek | undefined {
+  if (!dayOfWeek || dayOfWeek === "unknown") return undefined;
+  for (const day of DAYS) {
+    if (day === dayOfWeek) continue;
+    const pattern = new RegExp(
+      `\\btoday\\s+is\\s+${day}\\b|\\b(?:it'?s|it\\s+is)\\s+${day}\\s+today\\b`,
+      "i",
+    );
+    if (pattern.test(answer)) return day;
+  }
+  return undefined;
 }
 
 /**
@@ -139,6 +169,14 @@ export function validateAnswer(
         });
       }
     }
+  }
+
+  const wrongDay = contradictedDay(parsed.answer, context.dayOfWeek);
+  if (wrongDay) {
+    findings.push({
+      code: "contradicted_context",
+      message: `The answer says today is ${wrongDay}, but the request context says ${context.dayOfWeek}. Do not replace the supplied day with the real-world date.`,
+    });
   }
 
   // A second layer for the common "confident generic assistant" failure. These

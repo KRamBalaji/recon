@@ -233,6 +233,7 @@ export interface ValidationFinding {
     | "missing_citation"
     | "missing_required_mention"
     | "forbidden_assertion"
+    | "contradicted_context"
     | "invalid_json"
     | "empty_answer";
   message: string;

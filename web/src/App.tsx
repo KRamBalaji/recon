@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ShieldCheck, WifiOff } from "lucide-react";
-import type { Outcome, ReconResult } from "@shared/core/types";
+import type { CheckInput, Outcome, ReconResult } from "@shared/core/types";
 import { Header, SystemNote } from "@/components/recon/Chrome";
 import { RequestPanel } from "@/components/recon/RequestPanel";
 import { VerdictPanel } from "@/components/recon/VerdictPanel";
@@ -24,6 +24,12 @@ const scenarios: Record<ScenarioKey, typeof demoScenario> = {
   billing: billingScenario,
   approval: aiApprovalScenario,
 };
+
+function scenarioForInput(input: CheckInput): ScenarioKey {
+  if (input.question === billingScenario.question) return "billing";
+  if (input.question === aiApprovalScenario.question) return "approval";
+  return "friday";
+}
 
 function errorMessage(error: unknown): string | null {
   if (!error) return null;
@@ -74,6 +80,7 @@ export default function App() {
     setDayOfWeek,
     setEnvironment,
     loadScenario,
+    loadResult,
     setResult,
     selectTrace,
   } = useReconStore();
@@ -114,8 +121,9 @@ export default function App() {
       return next;
     },
     onSuccess: (next) => {
-      setResult(next);
+      loadResult(next, form.scenario);
       void queryClient.invalidateQueries({ queryKey: ["traces"] });
+      void queryClient.invalidateQueries({ queryKey: ["health"] });
     },
   });
 
@@ -143,7 +151,8 @@ export default function App() {
 
   const loadMutation = useMutation({
     mutationFn: api.trace,
-    onSuccess: (loaded) => setResult(loaded),
+    onSuccess: (loaded) =>
+      loadResult(loaded, scenarioForInput(loaded.input)),
   });
 
   useEffect(() => {
@@ -183,6 +192,20 @@ export default function App() {
     errorMessage(signoffMutation.error) ??
     errorMessage(loadMutation.error) ??
     errorMessage(outcomeMutation.error);
+
+  // The button advertises ⌘/Ctrl + Enter; make the shortcut real.
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.key !== "Enter") return;
+      event.preventDefault();
+      if (running) return;
+      const input = formToInput(form);
+      if (input.question.length < 3) return;
+      checkMutation.mutate(input);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [form, running, checkMutation]);
 
   return (
     <div className="min-h-screen bg-background recon-grid">

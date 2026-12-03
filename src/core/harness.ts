@@ -199,6 +199,7 @@ export async function runCheck(
       findings: evaluation.findings,
       requiredCitations,
       verdict: evaluation.verdict,
+      dayOfWeek: evaluation.facts.dayOfWeek,
     });
 
     if (validation.length === 0 && parsed.parsed) {
@@ -242,6 +243,7 @@ export async function runCheck(
           findings: evaluation.findings,
           requiredCitations,
           verdict: evaluation.verdict,
+          dayOfWeek: evaluation.facts.dayOfWeek,
         },
       );
       if (repairViolations.length === 0 && repairedParsed.parsed) {

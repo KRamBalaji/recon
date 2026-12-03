@@ -50,6 +50,27 @@ const ENVIRONMENTS: NonNullable<CheckContext["environment"]>[] = [
   "unknown",
 ];
 
+const SCENARIO_COPY: Record<
+  ScenarioKey,
+  { title: string; description: string }
+> = {
+  friday: {
+    title: "Maya has one foot out the door",
+    description:
+      "A small tooltip fix, a Friday train, and an AI assistant that is almost too helpful. Ask Recon before she merges.",
+  },
+  billing: {
+    title: "Green tests are not a rollback plan",
+    description:
+      "An invoice rounding fix is ready to ship. The suite is green, but nobody has said how to unwind a bad deploy.",
+  },
+  approval: {
+    title: "The model cannot be the approver",
+    description:
+      "A release is waiting on a signature. Recon will check the process, not pretend an AI can give the approval.",
+  },
+};
+
 export function RequestPanel({
   form,
   running,
@@ -73,13 +94,19 @@ export function RequestPanel({
   onSubmit: () => void;
   onReset: () => void;
 }) {
+  const copy = SCENARIO_COPY[form.scenario];
+  const dayLabel =
+    form.dayOfWeek === "today"
+      ? "Today"
+      : `${form.dayOfWeek.charAt(0).toUpperCase()}${form.dayOfWeek.slice(1)}`;
+
   return (
     <Card className="overflow-hidden border-border-strong/70 shadow-[0_30px_80px_-60px_oklch(20%_0.012_75/0.7)]">
       <CardHeader className="gap-3 border-b border-border/70 bg-[var(--card)] pb-5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <AnimatedBadge status="warning" size="sm">
-              Friday · 16:42 UTC
+              {dayLabel} · 16:42 UTC
             </AnimatedBadge>
             <span className="rule-label">request</span>
           </div>
@@ -93,12 +120,9 @@ export function RequestPanel({
           </button>
         </div>
         <CardTitle className="text-[15px] tracking-[-0.02em]">
-          Maya has one foot out the door
+          {copy.title}
         </CardTitle>
-        <CardDescription>
-          A small tooltip fix, a Friday train, and an AI assistant that is
-          almost too helpful. Ask Recon before she merges.
-        </CardDescription>
+        <CardDescription>{copy.description}</CardDescription>
       </CardHeader>
 
       <CardContent className="space-y-5 pt-5">

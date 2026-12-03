@@ -48,10 +48,12 @@ owner and freshness date:
 
 1. Open the console; the Friday scenario is already loaded.
 2. Check the verdict badge, the primary rule chip, and the findings.
-3. Read the coaching questions, safe path, and "what changes this".
-4. Click **Simulate the completed loop** to record the sign-off and re-run.
-5. Open the **Evidence**, **Trace**, **Rules**, and **Audit** tabs.
-6. Try **Billing deploy** and **AI approval** to see `COACH` and `BLOCK`.
+3. Click **Think it through** to answer the rule's questions before the safe path
+   is revealed.
+4. Read the coaching questions, safe path, and "what changes this".
+5. Click **Simulate the completed loop** to record the sign-off and re-run.
+6. Open the **Evidence**, **Trace**, **Rules**, and **Audit** tabs.
+7. Try **Billing deploy** and **AI approval** to see `COACH` and `BLOCK`.
 
 ## What the model source means
 

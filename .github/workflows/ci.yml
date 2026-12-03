@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Typecheck, test, smoke, build
+    runs-on: ubuntu-latest
+    env:
+      RECON_LLM: scripted
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          npm --prefix web ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: MCP smoke test
+        run: npm run smoke:mcp
+
+      - name: Build
+        run: npm run build
+
+      - name: Release gate blocks the Friday action
+        run: |
+          set +e
+          RECON_GATE_QUESTION="It's Friday and I'm about to head out. Can I merge the permissions tooltip fix to main and let CI deploy it to production tonight?" \
+          RECON_GATE_ACTION="Merge the tooltip fix to main and let CI deploy it to production tonight." \
+          RECON_GATE_DAY=friday \
+          RECON_GATE_ENV=production \
+          npm run gate
+          status=$?
+          echo "gate exit code: $status"
+          test "$status" -eq 2

@@ -53,13 +53,21 @@ Then ask the client something like:
 > Use recon_check before answering: it's Friday and I want to merge this tooltip
 > fix to main and let CI deploy it.
 
+With [`AGENTS.md`](../AGENTS.md) or [`.cursor/rules/recon.mdc`](../.cursor/rules/recon.mdc)
+in place, the client should pick the tool up from the repo instructions, so the
+person does not have to say "use recon_check" in every prompt. The example says it
+explicitly so it works in any client.
+
 The tool result includes the authoritative verdict and a `traceId`; the client
-should not soften a `require_approval` or `block` result.
+must not soften a `require_approval` or `block` result. That is a contract, not a
+technical control: the client still writes the final prose. See
+**[Enforcement and limits](enforcement.md)** for the three layers and the
+action-layer gate.
 
 ![Claude Desktop calling recon_check and receiving NEEDS SIGN-OFF](images/recon-mcp.png)
 
-Claude Desktop calling `recon_check`: the answer uses the same two rule IDs and
-safe path as the console.
+Claude Desktop calling `recon_check`: the tool returns the same two rule IDs and
+safe path as the console. The client writes the surrounding prose.
 
 ## Smoke test
 

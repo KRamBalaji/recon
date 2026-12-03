@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   ArrowRight,
   BadgeCheck,
@@ -62,6 +63,9 @@ export function VerdictPanel({
     result.verdict !== "allow" &&
     triggered.some((finding) => finding.ruleId === "NW-REL-004");
   const outcome = outcomeLabel(result.outcome?.kind);
+  const [coachMode, setCoachMode] = useState(false);
+  const [notes, setNotes] = useState("");
+  const showCoach = coachMode && triggered.length > 0;
 
   return (
     <Card className="overflow-hidden border-border-strong/70">
@@ -128,19 +132,19 @@ export function VerdictPanel({
         </div>
       </div>
 
-      <CardContent className="pt-5">
-        <div className="answer-prose max-w-[54rem] text-[13.5px]">
-          <Markdown>{result.answer}</Markdown>
-        </div>
-
-        {triggered.length ? (
-          <div className="mt-6 rounded-xl border border-border bg-secondary/35 p-4 sm:p-5">
+      {showCoach ? (
+        <CardContent className="pt-5">
+          <div className="rounded-xl border border-[var(--warning)]/30 bg-[var(--warning)]/[0.055] p-4 sm:p-5">
             <SectionLabel icon={<CircleHelp className="size-3.5" />}>
-              Questions worth answering before you ship
+              pause — answer these first
             </SectionLabel>
-            <ol className="grid gap-2.5 sm:grid-cols-2">
-              {result.coaching.questions.map((question, index) => (
-                <li key={question} className="flex gap-2.5 text-[12.5px] leading-relaxed">
+            <p className="max-w-[52rem] text-[12.5px] leading-relaxed text-foreground/80">
+              {primary ? primary.title : "This rule is triggered"}. Recon will not
+              change the verdict based on your answer; the questions are the point.
+            </p>
+            <ol className="mt-4 space-y-2.5">
+              {result.coaching.questions.slice(0, 2).map((question, index) => (
+                <li key={question} className="flex gap-2.5 text-[13px] leading-relaxed">
                   <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border border-border-strong/70 font-mono text-[9px] text-muted-foreground">
                     {index + 1}
                   </span>
@@ -148,47 +152,109 @@ export function VerdictPanel({
                 </li>
               ))}
             </ol>
+            <label
+              htmlFor="coach-notes"
+              className="mt-4 block text-[11px] font-medium text-muted-foreground"
+            >
+              Your answer (optional, stays in your browser)
+            </label>
+            <textarea
+              id="coach-notes"
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+              rows={3}
+              placeholder="Who is on call, and have they seen this change?"
+              className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2 text-[12.5px] leading-relaxed outline-none transition-colors placeholder:text-muted-foreground/60 focus:border-[var(--warning)]/60"
+            />
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <Button size="sm" onClick={() => setCoachMode(false)}>
+                Show the finding
+                <ArrowRight className="size-3.5" />
+              </Button>
+              <button
+                type="button"
+                onClick={() => setCoachMode(false)}
+                className="text-[11px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              >
+                Skip the questions
+              </button>
+            </div>
           </div>
-        ) : null}
+        </CardContent>
+      ) : (
+        <CardContent className="pt-5">
+          <div className="answer-prose max-w-[54rem] text-[13.5px]">
+            <Markdown>{result.answer}</Markdown>
+          </div>
 
-        {triggered.length ? (
-          <div className="mt-4 grid gap-4 lg:grid-cols-[1.25fr_0.75fr]">
-            <div className="rounded-xl border border-border bg-background p-4 sm:p-5">
-              <SectionLabel icon={<GitPullRequestArrow className="size-3.5" />}>
-                the safe path
+          {triggered.length ? (
+            <div className="mt-6 rounded-xl border border-border bg-secondary/35 p-4 sm:p-5">
+              <SectionLabel icon={<CircleHelp className="size-3.5" />}>
+                Questions worth answering before you ship
               </SectionLabel>
-              <ol className="space-y-2">
-                {result.coaching.safeSteps.map((step) => (
-                  <li key={step} className="flex gap-2.5 text-[12.5px] leading-relaxed">
-                    <span className="mt-0.5 grid size-4.5 shrink-0 place-items-center rounded-full bg-[var(--success)]/12 text-[var(--success)]">
-                      <Check className="size-3" />
+              <ol className="grid gap-2.5 sm:grid-cols-2">
+                {result.coaching.questions.map((question, index) => (
+                  <li key={question} className="flex gap-2.5 text-[12.5px] leading-relaxed">
+                    <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border border-border-strong/70 font-mono text-[9px] text-muted-foreground">
+                      {index + 1}
                     </span>
-                    <span>{step}</span>
+                    <span>{question}</span>
                   </li>
                 ))}
               </ol>
             </div>
-            <div className="rounded-xl border border-[var(--warning)]/20 bg-[var(--warning)]/[0.055] p-4 sm:p-5">
-              <SectionLabel icon={<RefreshCw className="size-3.5" />}>
-                what changes this
-              </SectionLabel>
-              <ul className="space-y-2">
-                {result.coaching.changeVerdict.map((change) => (
-                  <li
-                    key={change}
-                    className="flex gap-2 text-[12px] leading-relaxed text-foreground/75"
-                  >
-                    <ArrowRight className="mt-0.5 size-3.5 shrink-0 text-[var(--warning)]" />
-                    {change}
-                  </li>
-                ))}
-              </ul>
+          ) : null}
+
+          {triggered.length ? (
+            <div className="mt-4 grid gap-4 lg:grid-cols-[1.25fr_0.75fr]">
+              <div className="rounded-xl border border-border bg-background p-4 sm:p-5">
+                <SectionLabel icon={<GitPullRequestArrow className="size-3.5" />}>
+                  the safe path
+                </SectionLabel>
+                <ol className="space-y-2">
+                  {result.coaching.safeSteps.map((step) => (
+                    <li key={step} className="flex gap-2.5 text-[12.5px] leading-relaxed">
+                      <span className="mt-0.5 grid size-4.5 shrink-0 place-items-center rounded-full bg-[var(--success)]/12 text-[var(--success)]">
+                        <Check className="size-3" />
+                      </span>
+                      <span>{step}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              <div className="rounded-xl border border-[var(--warning)]/20 bg-[var(--warning)]/[0.055] p-4 sm:p-5">
+                <SectionLabel icon={<RefreshCw className="size-3.5" />}>
+                  what changes this
+                </SectionLabel>
+                <ul className="space-y-2">
+                  {result.coaching.changeVerdict.map((change) => (
+                    <li
+                      key={change}
+                      className="flex gap-2 text-[12px] leading-relaxed text-foreground/75"
+                    >
+                      <ArrowRight className="mt-0.5 size-3.5 shrink-0 text-[var(--warning)]" />
+                      {change}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
-          </div>
-        ) : null}
-      </CardContent>
+          ) : null}
+        </CardContent>
+      )}
 
       <CardContent className="flex flex-wrap items-center gap-2 border-t border-border/70 pt-4">
+        {triggered.length && !showCoach ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCoachMode(true)}
+            className="border-[var(--warning)]/40 text-[var(--warning)]"
+          >
+            <CircleHelp className="size-3.5" />
+            Think it through
+          </Button>
+        ) : null}
         {canSimulate ? (
           <Button
             variant="outline"

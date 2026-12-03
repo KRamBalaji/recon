@@ -34,6 +34,11 @@ questions that make the person think:
 
 The goal is to help a new engineer build the mental model, not to win an argument.
 The verdict is firm, but the tone is "here is the missing step", not "you failed".
+The console's **Think it through** action asks the primary rule's questions before
+revealing the safe path, so the coaching is a step the person takes rather than a
+paragraph they scroll past. The notes stay in the browser and never change the
+verdict.
+
 Recon also records what the person did next, so the team can learn where the
 guardrail is too strict, too vague, or too late.
 

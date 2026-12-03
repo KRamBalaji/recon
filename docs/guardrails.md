@@ -59,6 +59,24 @@ The overall verdict is the highest-ranked verdict among triggered rules:
 `allow < coach < require_approval < block`. There is no model call in that
 calculation.
 
+### Decisions behind the rules
+
+The rules are not arbitrary process trivia. Each one traces back to a written
+Northwind decision in
+[`content/northwind/product-goals.md`](../content/northwind/product-goals.md),
+which is one of the seven handbook pages loaded by the retriever:
+
+| Decision | Rule | What it settles |
+| --- | --- | --- |
+| D-014 | `NW-REL-004` | Release safety is not traded for speed; Friday releases need on-call sign-off. |
+| D-019 | `NW-REL-005` | Billing changes get extra verification and a rollback note. |
+| D-023 | validator, citations | AI assistants must cite Northwind's own pages instead of inventing policy. |
+| D-027 | `NW-DB-001`, `NW-INC-001` | Prefer reversible changes; roll back before a speculative fix. |
+
+The rule's evidence points at the process page that states the mechanics; the
+decision log explains why the rule exists. Both are retrievable, so the answer can
+cite either.
+
 Facts are inferred from the request and can be explicitly overridden in `context`.
 That matters for integrations: an approval system can say
 `hasOnCallSignoff: true` after a real approval exists, rather than hoping the
@@ -67,7 +85,8 @@ model guesses correctly from prose.
 ## Retrieval
 
 [`src/core/knowledge.ts`](../src/core/knowledge.ts) loads seven hand-written
-Northwind pages, parses their frontmatter, splits them into sections, and ranks
+Northwind pages — including `product-goals.md`, which carries the Q4 goals and the
+decision log — parses their frontmatter, splits them into sections, and ranks
 sections with a small explainable lexical retriever. It shows the score and the
 matching passage to the user.
 

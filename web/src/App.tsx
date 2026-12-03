@@ -274,6 +274,7 @@ export default function App() {
             {result ? (
               <>
                 <VerdictPanel
+                  key={result.traceId}
                   result={result}
                   health={healthQuery.data}
                   simulating={signoffMutation.isPending}

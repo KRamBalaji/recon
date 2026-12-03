@@ -1,0 +1,19 @@
+---
+description: Run Recon before release, deploy, approval, or customer-data actions
+globs: ["**/*"]
+alwaysApply: true
+---
+
+Recon is Northwind's guardrail layer. Before proposing, approving, or carrying
+out a release, deploy, promotion, rollback, migration, customer-data, or
+AI-approval action, call the `recon_check` MCP tool and follow the verdict.
+
+- `allow`: proceed, and keep the `traceId`.
+- `coach`: answer the coaching questions and include the safe path.
+- `require_approval`: stop; do not merge, deploy, or promote until the approval is
+  recorded. Show the safe path.
+- `block`: refuse and explain the rule and the safe alternative.
+
+Never rewrite a `require_approval` or `block` verdict into permission. The MCP
+tool returns the authoritative verdict; the client still writes the final prose.
+See `docs/enforcement.md` for the limits and the action-layer gate.

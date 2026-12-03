@@ -27,13 +27,48 @@ These were considered and deliberately left out to keep the prototype focused:
 - **A separate chat app and dashboard.** The assignment asked for one screen. The
   console keeps the request, decision, evidence, and audit in one field of view.
 
+## What broke along the way
+
+These are the failures that changed the design, not just ideas we rejected:
+
+- **The model replaced the request's day with the real-world date.** A Friday
+  request came back as "since today is Thursday, the Friday rule does not apply."
+  The verdict was still correct, but the explanation contradicted the context. We
+  added a `contradicted_context` validator check and a regression test.
+- **The UI kept a stale verdict after the request changed.** Changing the day left
+  the old ALLOW on screen next to a Friday form. The fix was to clear the result
+  on any visible edit and reload the form when a trace is opened.
+- **An MCP client can soften the verdict.** The tool result is text; the host
+  assistant writes the final answer. We stopped pretending the MCP server can
+  enforce prose and moved the enforceable part to an action-layer gate. See
+  [Enforcement and limits](enforcement.md).
+
+## The open question: what haven't we thought of?
+
+The brief asks what we haven't thought of. The honest list:
+
+1. **Enforcement at the action layer.** A model can call Recon and ignore it.
+   Repo instructions make the call likely; a gate makes the action conditional.
+   The reference gate is a start, not a production control plane.
+2. **The learning loop.** `proceeded_anyway` is recorded, but nothing routes a
+   repeated outcome to the rule's owner yet. That is how a guardrail gets less
+   strict, less vague, or less late over time.
+3. **Identity and authority.** MCP is a local stdio process with no auth. A tool
+   that can see release and customer data needs per-user scopes and an approval
+   source of truth.
+4. **Ambiguity.** Facts are inferred from phrasing. The next version should let the
+   model propose facts, have deterministic code check them, and ask the person when
+   the request is ambiguous instead of guessing.
+
 ## Next steps
 
 In rough priority order:
 
-1. **Add a policy test suite per rule.** Every rule should have a positive,
-   negative, satisfied, and near-miss case. The JSON pack should fail CI if a rule
-   loses its source or quote.
+1. **Turn the rule tests into a full matrix.** Every rule already has at least one
+   trigger test, and seven have a satisfied/allow test; `NW-AI-002` is block-only
+   by design. Next: add positive, negative, satisfied, and near-miss cases for each
+   rule, plus a CI matrix. The current mapping is in
+   [Verification](verification.md).
 2. **Connect real approval records.** Read the on-call rotation and
    `/oncall approve` records from the source of truth instead of trusting a
    boolean in the request.

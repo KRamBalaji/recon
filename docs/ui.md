@@ -15,6 +15,12 @@ Changing the request clears the previous verdict, so the form and the answer can
 never disagree. Loading a trace from the audit log repopulates the form from that
 trace, including context such as a recorded sign-off.
 
+**Think it through.** A triggered verdict has a **Think it through** action. It
+asks the primary rule's questions before revealing the answer and safe path, with
+an optional notes box that stays in the browser. The verdict itself never changes
+based on the notes; the point is to make the person answer "who is on call?" before
+they read the instructions.
+
 ## Stack
 
 - React + TypeScript + Vite

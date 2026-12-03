@@ -2,6 +2,8 @@
 
 > Guardrails for the AI assistants Northwind already uses.
 
+[![CI](https://github.com/KRamBalaji/recon/actions/workflows/ci.yml/badge.svg)](https://github.com/KRamBalaji/recon/actions/workflows/ci.yml)
+
 Recon is a small prototype for a problem most companies are about to have: people
 ask an AI assistant how to ship, deploy, approve, or debug something, and the
 assistant answers with confidence even when it has no idea how that company
@@ -20,9 +22,11 @@ model can explain a decision but never soften it.
 the on-call sign-off is recorded.*
 
 **Docs:** [Setup](docs/setup.md) · [Demo](docs/demo.md) ·
-[Guardrails](docs/guardrails.md) · [MCP](docs/mcp.md) · [UI](docs/ui.md) ·
+[Guardrails](docs/guardrails.md) · [Enforcement](docs/enforcement.md) ·
+[MCP](docs/mcp.md) · [UI](docs/ui.md) ·
 [Safety & Behaviour](docs/safety-and-behaviour.md) ·
-[Design notes](docs/design-notes.md) · [Architecture](docs/architecture.md)
+[Verification](docs/verification.md) · [Design notes](docs/design-notes.md) ·
+[Architecture](docs/architecture.md)
 
 ## What's here
 
@@ -30,6 +34,8 @@ the on-call sign-off is recorded.*
 - **LLM harness** — retrieval, draft, validation, one repair, deterministic fallback.
 - **Deep Guardrails layer** — eight versioned rules; the verdict is computed before
   the model is called.
+- **Seven-page handbook** — process pages plus Q4 goals and a decision log, with
+  owners and freshness dates.
 - **One UI screen** — request, verdict, evidence, coaching, trace, and audit log.
 
 ## The demo
@@ -84,6 +90,16 @@ retrieval, validator, and audit trail.
 *The Sources tab keeps the decision auditable: the rule, quote, owner, and
 freshness date travel with the verdict.*
 
+## Enforcement
+
+The console and API render the verdict the policy engine computed. An MCP client
+is different: `recon_check` returns the verdict, findings, citations, and a
+`traceId`, but the client still writes the final message. Making the check
+automatic therefore needs three layers — repo instructions, a stable result
+contract, and an action-layer gate. The repo includes `AGENTS.md`, a Cursor rule,
+and a reference `npm run gate`. See
+**[Enforcement and limits](docs/enforcement.md)**.
+
 ## MCP
 
 The stdio server exposes `recon_check`, `recon_search`,
@@ -96,8 +112,9 @@ npm run smoke:mcp
 
 ![Claude Desktop calling Recon's recon_check tool and receiving NEEDS SIGN-OFF](docs/images/recon-mcp.png)
 
-*Claude Desktop calls `recon_check` and gets the same deterministic verdict, both
-rule IDs, and the safe path.*
+*Claude Desktop calls `recon_check`: the tool returns the deterministic verdict,
+both rule IDs, and the safe path. The client still writes the prose, which is why
+the action-layer gate exists.*
 
 See **[MCP server](docs/mcp.md)** for client configuration and examples.
 
@@ -121,6 +138,14 @@ outcome is recorded.
 
 See **[Safety and Behaviour](docs/safety-and-behaviour.md)** for the full approach.
 
+## What we haven't thought of
+
+The honest answer is in **[Design notes](docs/design-notes.md#the-open-question-what-havent-we-thought-of)**:
+enforcement at the action layer, the `proceeded_anyway` learning loop, identity
+for MCP, and asking when the facts are ambiguous. The biggest one is that a client
+can call Recon and still ignore the answer; the gate is the only layer that
+actually blocks an action.
+
 ## Design notes
 
 Dropped ideas, next steps, and known limitations live in
@@ -136,6 +161,10 @@ npm run smoke:mcp
 npm run build
 npm run demo
 ```
+
+CI runs the same commands on every push and pull request, plus a release-gate
+demo that asserts the Friday action exits `2`. The rule-to-test matrix is in
+**[Verification](docs/verification.md)**.
 
 All of these run without API keys; a Groq key swaps in a live model without
 changing the policy, validator, or audit behavior.
